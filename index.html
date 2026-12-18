@@ -21,7 +21,37 @@
   <link rel="stylesheet" href="__support/vendor/katex/katex.min.css">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="widgets/styles.css">
+  <script>
+    (function(){
+      var root = document.documentElement;
+      var p = new URLSearchParams(window.location.search);
+      var t = p.get('theme');
+      if (t !== 'light' && t !== 'dark') {
+        try { t = localStorage.getItem('garden.theme'); } catch (_) { t = null; }
+      }
+      if (t !== 'light' && t !== 'dark') {
+        t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      }
+      root.setAttribute('data-theme', t);
+      if (t === 'dark') root.classList.add('dark');
+      var note = p.get('note');
+      var view = p.get('view');
+      var hasGardenFilter = Boolean(p.get('topic') || p.get('stage') || p.get('tag') || p.get('q'));
+      var bootView = note || view === 'garden' || hasGardenFilter ? 'garden' : (view === 'about' || view === 'now' ? view : 'home');
+      root.setAttribute('data-boot-view', bootView);
+      if (bootView === 'garden') root.setAttribute('data-boot-garden-mode', note ? 'reader' : 'index');
+    })();
+  </script>
 <style id="knowledge-unified-theme">
+/* Prevent Home flash on reload when deep-linking directly to Garden, About, Now or a Note. */
+:root[data-boot-view]:not([data-boot-view="home"]) #view-home{display:none!important}
+:root[data-boot-view="garden"] #view-garden{display:block!important}
+:root[data-boot-view="about"] #view-about{display:flex!important}
+:root[data-boot-view="now"] #view-now{display:flex!important}
+:root[data-boot-garden-mode="reader"] #gardenIndexShell{display:none!important}
+:root[data-boot-garden-mode="reader"] #gardenReaderShell{display:grid!important}
+:root[data-boot-view]:not([data-boot-view="home"]) #tab-home{background:transparent!important;color:var(--text-muted)!important}
+:root[data-boot-view="garden"] #tab-garden,:root[data-boot-view="about"] #tab-about,:root[data-boot-view="now"] #tab-now{background:var(--accent-soft);color:var(--accent)}
 /* Unified botanical editorial palette with subtle earthy seasonal accents. */
 :root[data-theme="light"],:root[data-season][data-theme="light"]{--bg:#f8faf8;--surface:#eef3ef;--card:#ffffff;--border:#dde6df;--border-strong:#b6c7bb;--text:#18231d;--text-muted:#56685e;--accent:#26734a;--accent-soft:#e8f3ec;--season-detail:#b08432;--glass:#ffffff;--code-bg:#f1f5f2}
 :root[data-theme="dark"],:root[data-season][data-theme="dark"]{--bg:#111613;--surface:#1b221e;--card:#171d19;--border:#2c3730;--border-strong:#495a50;--text:#edf2ee;--text-muted:#9eb0a4;--accent:#7ec89b;--accent-soft:rgba(126,200,155,.14);--season-detail:#dec078;--glass:#171d19;--code-bg:#1f2722}

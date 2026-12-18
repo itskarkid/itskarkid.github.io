@@ -964,6 +964,8 @@ const jsArg = v => esc(JSON.stringify(String(v)));
 
     function switchView(viewName, updateUrl = true, opts = {}) {
       if (viewName === 'knowledge' && !window.KnowledgeIntegration?.isConnected()) { window.KnowledgeIntegration?.login(); return; }
+      document.documentElement.removeAttribute('data-boot-view');
+      document.documentElement.removeAttribute('data-boot-garden-mode');
       document.querySelectorAll('.view-container').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
 
@@ -1622,6 +1624,11 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       if (!grid) return;
 
       const all = getSortedGardenNotes();
+      if (!gardenNotesReady && !all.length) {
+        if (countLabel) countLabel.textContent = 'Loading public notes…';
+        grid.innerHTML = '<div class="garden-index-empty">Loading public notes…</div>';
+        return;
+      }
       if (kicker) kicker.textContent = `DIGITAL GARDEN · ${all.length} PUBLIC ${all.length === 1 ? 'NOTE' : 'NOTES'}`;
 
       // Topic pills auto-generated from folders
@@ -2157,11 +2164,17 @@ const jsArg = v => esc(JSON.stringify(String(v)));
     // Boot
     window.onload = async function() {
       await GardenWidgets.initialize();
+      const bootParams = new URLSearchParams(window.location.search);
+      const hasNote = Boolean(bootParams.get('note'));
+      const hasFilter = Boolean(bootParams.get('topic') || bootParams.get('stage') || bootParams.get('tag') || bootParams.get('q'));
+      const rawView = bootParams.get('view');
+      const initialView = (hasNote || rawView === 'garden' || hasFilter) ? 'garden' : (['about', 'now'].includes(rawView) ? rawView : 'home');
+      const initialMode = hasNote ? 'reader' : 'index';
+      switchView(initialView, false, { mode: initialMode });
       fetchBioMarkdown();
       fetchNowMarkdown();
       fetchAllGardenNotes();
-      switchView('home', false);
-      if (new URLSearchParams(window.location.search).get('knowledge') === '1') {
+      if (bootParams.get('knowledge') === '1') {
         toggleTeddyChat();
         askTeddyPrompt('Open private Knowledge');
       }
