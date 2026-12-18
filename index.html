@@ -22,18 +22,194 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="widgets/styles.css">
 <style id="knowledge-unified-theme">
-/* Screenshot-parity design: unified neutral editorial system for Home, Garden and Knowledge. */
-:root[data-theme="light"]{--bg:#ffffff;--surface:#f5f5f5;--card:#ffffff;--border:#e3e3e3;--border-strong:#c3c3c3;--text:#191919;--text-muted:#696969;--accent:#26734a;--accent-soft:#e9f3ec;--glass:#ffffff;--code-bg:#f3f3f3}
-:root[data-theme="dark"]{--bg:#181d1a;--surface:#252a27;--card:#202521;--border:#424844;--border-strong:#6c786f;--text:#f0f0ec;--text-muted:#b1b9b3;--accent:#9bd3aa;--accent-soft:#2d4034;--glass:#202521;--code-bg:#292e2b}
+/* Unified botanical editorial palette with subtle earthy seasonal accents. */
+:root[data-theme="light"],:root[data-season][data-theme="light"]{--bg:#f8faf8;--surface:#eef3ef;--card:#ffffff;--border:#dde6df;--border-strong:#b6c7bb;--text:#18231d;--text-muted:#56685e;--accent:#26734a;--accent-soft:#e8f3ec;--season-detail:#b08432;--glass:#ffffff;--code-bg:#f1f5f2}
+:root[data-theme="dark"],:root[data-season][data-theme="dark"]{--bg:#111613;--surface:#1b221e;--card:#171d19;--border:#2c3730;--border-strong:#495a50;--text:#edf2ee;--text-muted:#9eb0a4;--accent:#7ec89b;--accent-soft:rgba(126,200,155,.14);--season-detail:#dec078;--glass:#171d19;--code-bg:#1f2722}
+:root[data-season="summer"][data-theme="light"]{--accent:#1f6f5c;--accent-soft:#e6f3ef;--season-detail:#b37d24}
+:root[data-season="summer"][data-theme="dark"]{--accent:#73cbb6;--accent-soft:rgba(115,203,182,.14);--season-detail:#e4be6d}
+:root[data-season="autumn"][data-theme="light"]{--accent:#3a6840;--accent-soft:#edf3e8;--season-detail:#a85f2c}
+:root[data-season="autumn"][data-theme="dark"]{--accent:#92c68b;--accent-soft:rgba(146,198,139,.14);--season-detail:#dda16b}
+:root[data-season="winter"][data-theme="light"]{--accent:#245f50;--accent-soft:#e6f1ee;--season-detail:#547688}
+:root[data-season="winter"][data-theme="dark"]{--accent:#7bc4b0;--accent-soft:rgba(123,196,176,.14);--season-detail:#9bbad0}
+:root[data-season="monsoon"][data-theme="light"]{--accent:#28686c;--accent-soft:#e6f2f2;--season-detail:#a38d46}
+:root[data-season="monsoon"][data-theme="dark"]{--accent:#82c2c6;--accent-soft:rgba(130,194,198,.14);--season-detail:#d4c078}
 body{font-family:var(--font-sans);background:var(--bg);color:var(--text)}
 header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid var(--border)}
-.brand-title{font-size:16px;font-weight:650}.brand-avatar{background:transparent;border:none;color:var(--accent)}
-.nav-btn{font-size:12px}.nav-btn.active{background:var(--surface);color:var(--text);border:0;box-shadow:none}
-.hero-heading,.cluster-title,.lrg-workbench-head h3,.prose h1,.prose h2,.prose h3{font-family:var(--font-sans)}
-.hero-heading{font-weight:650}.garden-layout,.kr-workspace-three{grid-template-columns:29% minmax(0,1fr) 27%}
-.garden-sidebar,.garden-rightpane,.kr-workspace-three .kr-sidepanel,.kr-workspace-three .kr-context{background:var(--card)}
-.garden-reader,.kr-workspace-three .kr-reading{background:var(--card)}
-.prose p,.prose li,.kr-note-body{font-family:var(--font-sans)}
+.brand-title{font-size:15px;font-weight:650}.brand-avatar{background:transparent;border:none;color:var(--accent)}
+.nav-btn{font-size:12px}.nav-btn.active{background:var(--accent-soft);color:var(--accent);border:0;box-shadow:none}
+.hero-heading,#homeDirectionHeading,.about-heading,.kr-note-title,#noteTitle,#nowHeaderTitle{font-family:var(--font-serif)!important;font-weight:500!important;letter-spacing:-.025em}
+.cluster-title,.lrg-workbench-head h3,.prose h2,.prose h3{font-family:var(--font-sans)}
+.hero-desc,.home-introduction p,.about-prose,.prose p,.prose li,.kr-note-body{font-family:var(--font-sans)!important}
+.home-primary-actions .lrg-primary{background:var(--accent);border-color:var(--accent);color:#ffffff}
+:root[data-theme="dark"] .home-primary-actions .lrg-primary{color:#0e1b13}
+.home-primary-actions .lrg-primary:hover{filter:brightness(1.06);background:var(--accent);color:#ffffff}
+:root[data-theme="dark"] .home-primary-actions .lrg-primary:hover{color:#0e1b13}
+.teddy-companion-btn{background:var(--card);border:1px solid var(--border-strong);color:var(--accent);box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.teddy-companion-btn:hover{border-color:var(--accent);background:var(--accent-soft)}
+.profile-portrait-img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 22%;transition:filter .2s ease}
+:root[data-theme="dark"] .profile-portrait-img{filter:brightness(.93) contrast(1.03)}
+.profile-avatar-frame[data-portrait-mode="photo"] #avatarSvgFallback{display:none!important}
+.profile-avatar-frame[data-portrait-mode="illustrated"] #profilePortraitImg{display:none!important}
+.profile-avatar-frame[data-portrait-mode="illustrated"] #avatarSvgFallback{display:block!important}
+.profile-avatar-frame .portrait-sensor-companion{right:8px;bottom:8px;width:42px;height:42px;padding:3px;border-radius:11px;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--border-strong);box-shadow:0 4px 12px rgba(0,0,0,.18);backdrop-filter:blur(6px);filter:none;z-index:2}
+.portrait-mode-toggle{position:absolute;left:8px;bottom:8px;z-index:3;display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;border:1px solid var(--border);background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(6px);color:var(--text-muted);font-family:var(--font-mono);font-size:10px;line-height:1.2;cursor:pointer;opacity:0;transition:opacity .18s ease,color .15s ease,border-color .15s ease}
+.profile-avatar-frame:hover .portrait-mode-toggle,.profile-avatar-frame:focus-within .portrait-mode-toggle,.profile-avatar-frame[data-portrait-mode="illustrated"] .portrait-mode-toggle{opacity:1}
+.portrait-mode-toggle:hover,.portrait-mode-toggle:focus-visible{color:var(--accent);border-color:var(--accent)}
+@media (hover:none){.portrait-mode-toggle{opacity:.88}}
+.hero-meta-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.hero-meta-row .hero-meta{margin-bottom:0}
+.home-season-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text-muted);font-family:var(--font-mono);font-size:10.5px;letter-spacing:.02em;white-space:nowrap}
+.home-season-pill #homeSeasonIcon{display:inline-flex;align-items:center}
+.home-season-pill svg{color:var(--season-detail);flex-shrink:0}
+.home-direction{border-top:2px solid color-mix(in srgb,var(--season-detail) 42%,var(--border))}
+.home-writing-filters{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 18px}
+.home-topic-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--text-muted);font:500 11px/1.3 var(--font-mono);cursor:pointer;transition:border-color .15s ease,background .15s ease,color .15s ease}
+.home-topic-pill:hover{border-color:var(--accent);color:var(--text)}
+.home-topic-pill.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.home-topic-count{opacity:.72;font-size:10px}
+/* Redesigned /now — calm, open editorial lab notebook matching About & Home */
+#view-now.now-wrapper{max-width:900px;margin:0 auto;padding:clamp(36px,5.8vw,72px) 28px 96px;flex-direction:column;gap:0}
+#view-now .now-kicker{margin-bottom:14px;color:var(--accent);font:600 11px/1.6 var(--font-mono);letter-spacing:.095em;text-transform:uppercase}
+#view-now #nowHeaderTitle{margin:0 0 14px;color:var(--text);font:500 clamp(36px,4.8vw,50px)/1.14 var(--font-serif)!important;letter-spacing:-.03em}
+#view-now #nowHeaderDesc{max-width:64ch;color:var(--text-muted);font:16px/1.75 var(--font-sans)!important;margin:0 0 24px}
+.now-status-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin:0 0 38px}
+.now-status-cell{background:var(--card);padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.now-status-label{font:600 10px/1.4 var(--font-mono);text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}
+.now-status-value{font:500 13.5px/1.45 var(--font-sans);color:var(--text)}
+#view-now #nowCardsContainer{display:flex!important;flex-direction:column;align-items:stretch!important;width:100%;gap:38px}
+.now-editorial-section{display:flex;flex-direction:column;gap:14px;width:100%}
+.now-editorial-section + .now-editorial-section{padding-top:34px;border-top:1px solid var(--border)}
+.now-editorial-section.now-scope-note{margin-top:4px;padding:20px 22px;border:1px solid var(--border);border-left:3px solid var(--season-detail)}
+.now-section-head{display:flex;align-items:center;gap:10px}
+.now-section-icon{width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent);border:1px solid var(--border);flex-shrink:0}
+.now-section-icon svg{width:15px;height:15px}
+.now-section-title{margin:0;font:600 20px/1.3 var(--font-sans)!important;letter-spacing:-.02em;color:var(--text)}
+.now-editorial-body{max-width:74ch;font:15px/1.82 var(--font-sans);color:var(--text-muted)}
+.now-editorial-body p{margin:0 0 14px;color:var(--text-muted)}
+.now-editorial-body p:last-child{margin-bottom:0}
+.now-editorial-body ul{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.now-editorial-body li{position:relative;padding-left:18px;margin:0;color:var(--text-muted)}
+.now-editorial-body li::before{content:"";position:absolute;left:2px;top:.72em;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.now-editorial-body strong{color:var(--text);font-weight:600}
+.now-lab-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:2px}
+.now-lab-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:8px;transition:border-color .15s ease}
+.now-lab-card:hover{border-color:var(--border-strong)}
+.now-lab-card.is-wide{grid-column:1 / -1}
+.now-lab-card-title{margin:0;font:600 15px/1.4 var(--font-sans);color:var(--text);letter-spacing:-.01em}
+.now-lab-card-desc{margin:0;font:13.5px/1.72 var(--font-sans);color:var(--text-muted)}
+.now-scope-note{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--season-detail);border-radius:10px;padding:18px 22px}
+.now-scope-note .now-section-title{font-size:16px!important}
+.now-scope-note .now-editorial-body{font-size:14px;line-height:1.78}
+.now-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:40px;padding-top:24px;border-top:1px solid var(--border)}
+.now-actions button{padding:7px 14px}
+.now-raw-link{margin-left:auto;border:0;background:transparent;color:var(--text-muted);font:500 11px/1.4 var(--font-mono);cursor:pointer;padding:4px 6px;border-radius:4px}
+.now-raw-link:hover{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+#view-about.about-wrapper{max-width:900px}
+.about-flow{max-width:74ch}
+.about-flow::after{content:"";display:table;clear:both}
+.about-photo-figure{float:right;width:280px;margin:4px 0 18px 28px}
+.about-photo-img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--border);background:var(--surface);cursor:zoom-in;transition:filter .2s ease,border-color .15s ease,transform .15s ease}
+.about-photo-img:hover{border-color:var(--accent);transform:translateY(-1px)}
+:root[data-theme="dark"] .about-photo-img{filter:brightness(.93) contrast(1.02)}
+.about-photo-caption{margin-top:8px;font:11px/1.5 var(--font-mono);color:var(--text-muted)}
+.about-photo-hint{display:block;margin-top:3px;font-size:10px;opacity:.72}
+@media(max-width:700px){#view-now.now-wrapper{padding:32px 18px 90px}.now-status-strip,.now-lab-grid{grid-template-columns:minmax(0,1fr)}.now-lab-card.is-wide{grid-column:auto}.now-raw-link{margin-left:0}.about-photo-figure{float:none;width:100%;max-width:360px;margin:0 0 22px}}
+.garden-layout,.kr-workspace-three{grid-template-columns:250px minmax(0,1fr) 260px}
+.kr-workspace-three .kr-sidepanel,.kr-workspace-three .kr-context{background:var(--card)}
+.kr-workspace-three .kr-reading{background:var(--bg)}
+#view-knowledge .kr-note-title{font-size:clamp(28px,3.1vw,38px)!important;line-height:1.18!important;margin:6px 0 18px!important}
+#view-knowledge .kr-note-body{font-size:15px!important;line-height:1.82!important}
+#view-knowledge .kr-note-body h2,#view-knowledge .kr-note-body h3{font-family:var(--font-sans)!important;font-weight:600!important;letter-spacing:-.02em}
+#view-knowledge .kr-outline-disclosure{margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+#view-knowledge .kr-outline-disclosure summary{font:600 10px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);cursor:pointer;margin-bottom:8px}
+/* Option B: Two-mode Editorial Digital Garden (Index + Focused 2-Column Reader) */
+#view-garden.garden-editorial.active{display:block!important;height:auto!important;min-height:calc(100vh - 64px);background:var(--bg);width:100%}
+#view-garden[data-garden-mode="index"] #gardenReaderShell{display:none!important}
+#view-garden[data-garden-mode="reader"] #gardenIndexShell{display:none!important}
+#mobileGardenBar{display:none!important}
+.garden-index-shell{max-width:1040px;margin:0 auto;padding:clamp(34px,5vw,60px) 28px 96px}
+.garden-index-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:26px;padding-bottom:22px;border-bottom:1px solid var(--border)}
+.garden-index-kicker{color:var(--accent);font:600 11px/1.6 var(--font-mono);letter-spacing:.095em;text-transform:uppercase;margin:0 0 10px}
+.garden-index-title{margin:0 0 10px;color:var(--text);font:500 clamp(34px,4.5vw,48px)/1.14 var(--font-serif)!important;letter-spacing:-.03em}
+.garden-index-sub{margin:0;max-width:66ch;color:var(--text-muted);font:15px/1.7 var(--font-sans)}
+.garden-stage-key{display:inline-flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:10px;font:11.5px/1.5 var(--font-mono);color:var(--text-muted)}
+.garden-stage-key span{display:inline-flex;align-items:center;gap:6px}
+.garden-graph-launch{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:8px;border:1px solid var(--border-strong);background:var(--card);color:var(--text);font:600 12px/1.3 var(--font-sans);cursor:pointer;white-space:nowrap;transition:border-color .15s ease,background .15s ease,color .15s ease}
+.garden-graph-launch:hover{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.garden-index-controls{display:flex;flex-direction:column;gap:12px;margin-bottom:26px}
+.garden-index-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.garden-filter-group{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.garden-stage-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--text-muted);font:500 11px/1.3 var(--font-mono);cursor:pointer;transition:border-color .15s ease,background .15s ease,color .15s ease}
+.garden-stage-pill:hover{border-color:var(--accent);color:var(--text)}
+.garden-stage-pill.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.garden-index-search{width:268px;max-width:100%;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:7px 11px;font:12px/1.4 var(--font-mono);color:var(--text);outline:none;transition:border-color .15s ease}
+.garden-index-search:focus{border-color:var(--accent)}
+.garden-active-tag{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--accent-soft);border:1px solid var(--accent);color:var(--accent);font:600 11px/1.3 var(--font-mono);cursor:pointer}
+.garden-active-tag[hidden]{display:none!important}
+.garden-index-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.garden-index-card{display:flex;flex-direction:column;align-items:flex-start;min-width:0;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:22px 24px;text-decoration:none;color:inherit;text-align:left;cursor:pointer;transition:border-color .16s ease,transform .16s ease,box-shadow .16s ease}
+.garden-index-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 10px 26px -22px var(--text)}
+.garden-index-card:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.garden-card-meta{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px;font:500 10.5px/1.4 var(--font-mono);color:var(--text-muted)}
+.garden-card-topic{display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-weight:600}
+.garden-index-card h3{margin:0 0 8px;font:600 18.5px/1.35 var(--font-sans);letter-spacing:-.02em;color:var(--text)}
+.garden-index-card p{margin:0 0 16px;font:13.5px/1.72 var(--font-sans);color:var(--text-muted)}
+.garden-card-foot{margin-top:auto;width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.garden-card-tags{display:flex;gap:5px;flex-wrap:wrap}
+.garden-card-tag{font:10px/1.3 var(--font-mono);color:var(--text-muted);background:var(--surface);padding:2px 7px;border-radius:999px}
+.garden-card-cta{font:600 12px/1.4 var(--font-sans);color:var(--accent);white-space:nowrap}
+.garden-index-empty{grid-column:1 / -1;padding:36px 24px;text-align:center;border:1px dashed var(--border-strong);border-radius:12px;color:var(--text-muted);font:14px/1.6 var(--font-sans)}
+/* Focused 2-Column Editorial Reader */
+.garden-reader-shell{max-width:1120px;margin:0 auto;padding:26px 28px 96px;display:grid;grid-template-columns:minmax(0,760px) 256px;gap:clamp(28px,4vw,56px);align-items:start;justify-content:center}
+#view-garden.reading-focus .garden-reader-shell{grid-template-columns:minmax(0,760px)}
+#view-garden.reading-focus .garden-rightpane{display:none!important}
+#view-garden .garden-reader{background:transparent!important;padding:0!important;height:auto!important;overflow:visible!important;min-width:0}
+#view-garden .garden-reader-content{max-width:760px;margin:0}
+.garden-reader-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap;padding-bottom:14px;margin-bottom:26px;border-bottom:1px solid var(--border)}
+.garden-crumb-group{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.garden-back-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:7px;border:1px solid var(--border);background:var(--card);color:var(--text);font:600 11.5px/1.3 var(--font-sans);cursor:pointer;white-space:nowrap;flex-shrink:0;transition:border-color .15s ease,color .15s ease}
+.garden-back-btn:hover{border-color:var(--accent);color:var(--accent)}
+.garden-crumb-text{font:11px/1.4 var(--font-mono);color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.garden-mobile-graph-btn{display:none}
+.garden-article-header{margin-bottom:28px;padding-bottom:20px;border-bottom:1px solid var(--border)}
+.garden-article-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;font:11px/1.4 var(--font-mono);color:var(--text-muted)}
+.garden-stage-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:var(--surface);border:1px solid var(--border);color:var(--text);font-weight:500}
+.garden-certainty-badge{padding:3px 9px;border-radius:999px;background:transparent;border:1px solid var(--border);color:var(--text-muted)}
+.garden-tended-meta{margin-left:auto}
+#view-garden #noteTitle{font-family:var(--font-serif)!important;font-size:clamp(30px,3.4vw,40px)!important;font-weight:500!important;line-height:1.18!important;letter-spacing:-.028em;margin:0 0 14px!important;color:var(--text)}
+#view-garden #noteTags{display:flex;gap:6px;flex-wrap:wrap}
+#view-garden .note-tag-btn{border:none;background:var(--surface);color:var(--text-muted);padding:3px 9px;border-radius:999px;font:11px/1.4 var(--font-mono);cursor:pointer;transition:background .15s ease,color .15s ease}
+#view-garden .note-tag-btn:hover{background:var(--accent-soft);color:var(--accent)}
+/* Quiet Sticky Right Rail */
+#view-garden .garden-rightpane{position:sticky;top:84px;max-height:calc(100vh - 108px);overflow-y:auto;background:transparent!important;border:none!important;border-left:1px solid var(--border)!important;padding:2px 0 24px 24px!important;height:auto!important;display:flex;flex-direction:column;gap:22px}
+.garden-rail-section{display:flex;flex-direction:column;gap:8px}
+.garden-rail-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font:600 10px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted)}
+.garden-toc-list{display:flex;flex-direction:column;gap:2px}
+.garden-toc-link{display:block;border:0;border-left:2px solid transparent;background:transparent;text-align:left;padding:4px 0 4px 10px;font:12px/1.45 var(--font-sans);color:var(--text-muted);cursor:pointer;transition:color .14s ease,border-color .14s ease}
+.garden-toc-link.is-h3{padding-left:20px;font-size:11.5px;opacity:.88}
+.garden-toc-link:hover{color:var(--text)}
+.garden-toc-link.is-active{color:var(--accent);border-left-color:var(--accent);font-weight:600}
+.garden-rail-links{display:flex;flex-direction:column;gap:4px}
+.garden-rail-link-btn{display:flex;flex-direction:column;gap:2px;width:100%;border:1px solid transparent;border-radius:7px;background:transparent;padding:6px 8px;text-align:left;cursor:pointer;color:var(--text);transition:background .14s ease,border-color .14s ease,color .14s ease}
+.garden-rail-link-btn:hover{background:var(--surface);border-color:var(--border);color:var(--accent)}
+.garden-rail-link-title{font:500 12.5px/1.4 var(--font-sans)}
+.garden-rail-link-meta{font:10px/1.3 var(--font-mono);color:var(--text-muted)}
+.garden-rail-empty{font:11.5px/1.5 var(--font-sans);color:var(--text-muted);opacity:.78}
+/* End-of-Article Continuity Footer */
+.garden-article-footer{margin-top:48px;padding-top:26px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:22px}
+.garden-footer-connected{display:flex;flex-direction:column;gap:10px}
+.garden-footer-label{font:600 10px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted)}
+.garden-connected-chips{display:flex;flex-wrap:wrap;gap:8px}
+.garden-connected-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);font:500 12px/1.35 var(--font-sans);cursor:pointer;transition:border-color .15s ease,color .15s ease}
+.garden-connected-chip:hover{border-color:var(--accent);color:var(--accent)}
+.garden-prev-next{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.garden-nav-card{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:10px;border:1px solid var(--border);background:var(--card);text-align:left;cursor:pointer;color:var(--text);transition:border-color .15s ease,transform .15s ease}
+.garden-nav-card:hover{border-color:var(--accent);transform:translateY(-1px)}
+.garden-nav-card.is-next{text-align:right;align-items:flex-end}
+.garden-nav-dir{font:600 10px/1.4 var(--font-mono);text-transform:uppercase;letter-spacing:.07em;color:var(--accent)}
+.garden-nav-title{font:600 13.5px/1.4 var(--font-sans);color:var(--text)}
+.garden-footer-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media(max-width:980px){.garden-reader-shell{grid-template-columns:minmax(0,1fr);padding:20px 18px 88px}#view-garden .garden-rightpane{display:none!important}.garden-mobile-graph-btn{display:inline-flex}#focusReadingBtn,#restoreRailsBtn{display:none!important}.garden-reader-topbar{flex-wrap:wrap}.garden-index-shell{padding:26px 18px 88px}.garden-index-grid{grid-template-columns:minmax(0,1fr)}.garden-prev-next{grid-template-columns:minmax(0,1fr)}.garden-nav-card.is-next{text-align:left;align-items:flex-start}.garden-tended-meta{margin-left:0}}
 .kr-integrated{min-height:calc(100dvh - 64px)}
 .kr-topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--surface);border-bottom:1px solid var(--border);padding:12px 20px;color:var(--text-muted);font:12px var(--font-sans)}
 .kr-view-tabs{display:flex;gap:8px}.kr-view-tab{border:0;background:#e8e8e8;color:#242424;padding:7px 14px;border-radius:100px;font:600 12px var(--font-sans);cursor:pointer}.kr-view-tab.active{background:#dedede}
@@ -261,7 +437,7 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
       </button>
 
       <!-- CV / Resume Download Button -->
-      <a href="cv_dheeraj_karki.pdf" id="navCvLink" download="cv_dheeraj_karki.pdf" class="btn-action" title="Download Dheeraj's CV / Resume" style="gap: 5px;">
+      <a href="Academic_CV.pdf" id="navCvLink" download="Academic_CV.pdf" class="btn-action" title="Download Dheeraj's CV / Resume" style="gap: 5px;">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
           <polyline points="7 10 12 15 17 10"></polyline>
@@ -326,9 +502,10 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
   <section id="view-home" class="view-container home-wrapper active">
     
     <div class="bio-hero-container">
-      <!-- Animated seasonal portrait. LinkedIn photo falls back to SVG; local photo should be separately authorised. -->
-      <div class="profile-avatar-frame" title="Dheeraj Karki (@itskarkid)">
-        <svg id="avatarSvgFallback" role="img" aria-label="Seasonal cartoon portrait of Dheeraj Karki" style="display:block; width:100%; height:100%;" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Authorised local portrait with toggleable seasonal SVG avatar -->
+      <div class="profile-avatar-frame" id="profileAvatarFrame" data-portrait-mode="photo" title="Dheeraj Karki (@itskarkid)">
+        <img id="profilePortraitImg" class="profile-portrait-img" src="__support/profile-dheeraj.jpg" alt="Portrait of Dheeraj Karki" width="204" height="226" decoding="async" onerror="setPortraitMode('illustrated', true)">
+        <svg id="avatarSvgFallback" role="img" aria-label="Seasonal cartoon portrait of Dheeraj Karki" style="display:none; width:100%; height:100%;" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
           <rect width="100" height="100" fill="var(--surface)"/>
           <line x1="0" y1="20" x2="100" y2="20" stroke="var(--border)" stroke-width="0.5"/>
           <line x1="0" y1="40" x2="100" y2="40" stroke="var(--border)" stroke-width="0.5"/>
@@ -412,12 +589,19 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
             <path d="M6 92H94" stroke="#61747d" stroke-width="3" stroke-linecap="round"/>
           </g>
         </svg>
-        <div class="portrait-sensor-companion" aria-hidden="true" title="Small sensor robot companion"><svg viewBox="0 0 70 70" fill="none" xmlns="http://www.w3.org/2000/svg"><ellipse cx="35" cy="62" rx="28" ry="5" fill="currentColor" opacity=".09"/><rect x="9" y="18" width="52" height="38" rx="12" fill="#e2f1ea" stroke="#407c7e" stroke-width="3"/><path d="M35 18V8m-6 0h12" stroke="#407c7e" stroke-width="3" stroke-linecap="round"/><circle cx="25" cy="35" r="4" fill="#407c7e"/><circle cx="45" cy="35" r="4" fill="#407c7e"/><path d="M26 46q9 6 18 0" stroke="#407c7e" stroke-width="2.5" stroke-linecap="round"/><circle cx="35" cy="7" r="3" fill="#cba160"/><path d="M10 52 6 59M60 52l4 7" stroke="#407c7e" stroke-width="3" stroke-linecap="round"/></svg></div>
+        <div class="portrait-sensor-companion" aria-hidden="true" title="Sensor robot companion"><svg viewBox="0 0 70 70" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="20" width="50" height="36" rx="11" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="3.2"/><path d="M35 20V10m-5.5 0h11" stroke="var(--accent)" stroke-width="3.2" stroke-linecap="round"/><circle cx="25" cy="36" r="3.6" fill="var(--accent)"/><circle cx="45" cy="36" r="3.6" fill="var(--accent)"/><path d="M26 46q9 5.5 18 0" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round"/><circle cx="35" cy="8.5" r="3.4" fill="var(--season-detail)"/><path d="M12 52 8 59M58 52l4 7" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/></svg></div>
+        <button id="portraitModeToggle" class="portrait-mode-toggle" type="button" onclick="togglePortraitMode()" aria-label="Switch to seasonal illustration" title="Switch to seasonal illustration">Season SVG</button>
       </div>
 
       <div style="flex: 1;">
-        <div class="hero-meta" id="homeHeadline">
-          MSc Robotics &middot; Univ. of Bristol &middot; 10 Years Software Industry (India)
+        <div class="hero-meta-row">
+          <div class="hero-meta" id="homeHeadline">
+            MSc Robotics &middot; Univ. of Bristol &middot; 10 Years Software Industry (India)
+          </div>
+          <span class="home-season-pill" id="homeSeasonBadge" title="Current local season">
+            <span id="homeSeasonIcon" aria-hidden="true"></span>
+            <span id="homeSeasonText">Winter &middot; Bristol</span>
+          </span>
         </div>
         <h1 class="hero-heading" id="homeName" style="margin-bottom: 4px;">Dheeraj Karki</h1>
         <div style="display:flex; align-items:center; gap:8px; margin-bottom: 6px; flex-wrap:wrap;">
@@ -443,7 +627,7 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
         <div class="home-primary-actions" aria-label="Explore my work">
           <a href="#home-work" class="btn-action lrg-primary home-main-action">Explore selected work <span aria-hidden="true">↘</span></a>
           <button type="button" class="btn-action" onclick="switchView('about')">About me</button>
-          <a href="cv_dheeraj_karki.pdf" id="homeCvBtn" download="cv_dheeraj_karki.pdf" class="btn-action">Download CV</a>
+          <a href="Academic_CV.pdf" id="homeCvBtn" download="Academic_CV.pdf" class="btn-action">Download CV</a>
         </div>
       </div>
     </div>
@@ -505,12 +689,19 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
       <div class="home-section-head">
         <div>
           <p class="home-section-kicker">From the Digital Garden</p>
-          <h2 id="homeWritingHeading">Selected writing</h2>
-          <p>Ideas and questions that I am developing through writing.</p>
+          <h2 id="homeWritingHeading">Suggested reading</h2>
+          <p>Selected notes across robotics, responsible AI, software architecture and learning.</p>
         </div>
-        <button type="button" onclick="switchView('garden')" class="home-text-link">Browse the Garden <span aria-hidden="true">→</span></button>
+        <button type="button" onclick="switchView('garden')" class="home-text-link">Browse all notes <span aria-hidden="true">→</span></button>
       </div>
+      <div class="home-writing-filters" id="homeWritingFilters" role="group" aria-label="Filter suggested reading by topic"></div>
       <div class="home-writing-grid" id="homeWritingGrid">
+        <a class="home-writing-card" href="?note=responsible-ai%2Fepistemic%20factkg">
+          <span class="home-writing-topic">Responsible AI · Budding</span>
+          <h3>Epistemic FactKG</h3>
+          <p>Evaluating whether LLMs should answer, abstain or flag uncertainty by combining source trust with structural knowledge-graph consistency.</p>
+          <span class="home-writing-read">Read article <span aria-hidden="true">↗</span></span>
+        </a>
         <a class="home-writing-card" href="?note=software-engineering%2Fbatching%20and%20replaying%20a%202d%20canvas%20renderer">
           <span class="home-writing-topic">Software engineering · Evergreen</span>
           <h3>Batching and replaying a 2D canvas renderer</h3>
@@ -535,6 +726,12 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
           <p>A proposed learning application combining flashcards, spaced review, interleaving and progress feedback.</p>
           <span class="home-writing-read">Read article <span aria-hidden="true">↗</span></span>
         </a>
+        <a class="home-writing-card" href="?note=responsible-ai%2Fthe%20human%20singularity">
+          <span class="home-writing-topic">Responsible AI · Seedling</span>
+          <h3>The Human Singularity</h3>
+          <p>Reflecting on human resilience, dependency and autonomy as AI systems take over more everyday effort.</p>
+          <span class="home-writing-read">Read article <span aria-hidden="true">↗</span></span>
+        </a>
       </div>
     </section>
 
@@ -551,115 +748,155 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
   <section id="view-about" class="view-container about-wrapper" aria-labelledby="aboutTitle">
     <div class="about-kicker">From software engineering to robotics</div>
     <h1 id="aboutTitle" class="about-heading">About me</h1>
-    <div id="aboutTextContainer" class="about-prose" aria-live="polite">Loading biography…</div>
+    <div class="about-flow">
+      <figure class="about-photo-figure">
+        <img class="about-photo-img" src="__support/about-lab-robots.jpg" alt="Dheeraj Karki with mobile robots at the 2026 Telepresence Competition at the Bristol Robotics Laboratory" width="1200" height="1112" decoding="async" onclick="openImageLightbox(this.src, this.alt)">
+        <figcaption class="about-photo-caption">
+          At the 2026 Telepresence Competition, Bristol Robotics Laboratory (BRL).
+          <span class="about-photo-hint">Click to enlarge</span>
+        </figcaption>
+      </figure>
+      <div id="aboutTextContainer" class="about-prose" aria-live="polite">Loading biography…</div>
+    </div>
     <div class="about-actions">
       <button type="button" onclick="switchView('home')" class="btn-action">Back to Home</button>
-      <a href="cv_dheeraj_karki.pdf" download="cv_dheeraj_karki.pdf" class="btn-action">Download CV</a>
+      <a href="Academic_CV.pdf" download="Academic_CV.pdf" class="btn-action">Download CV</a>
       <button type="button" onclick="switchView('garden')" class="btn-action">Explore the Garden &rarr;</button>
     </div>
   </section>
 
-  <!-- ================= VIEW 2: 3-COLUMN DIGITAL GARDEN & GRAPH ================= -->
-  <section id="view-garden" class="view-container garden-layout resizable-garden">
-    
-    <!-- LEFT RAIL: INDEX & STAGE FILTER -->
-    <aside class="garden-sidebar" id="gardenNotesRail" aria-label="Garden notes index">
-      <div style="padding:12px; border-bottom:1px solid var(--border);">
-        <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted); margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
-          <span>GROWTH STAGE · PUBLIC NOTES</span>
-          <button type="button" class="stage-reset-btn" onclick="filterStage('all')">Reset</button>
-        </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px;">
-          <button onclick="filterStage('seedling')" id="f-seedling" class="btn-action" style="justify-content:center; padding:4px 0;">🌱 Seed</button>
-          <button onclick="filterStage('budding')" id="f-budding" class="btn-action" style="justify-content:center; padding:4px 0;">🌿 Bud</button>
-          <button onclick="filterStage('evergreen')" id="f-evergreen" class="btn-action" style="justify-content:center; padding:4px 0;">🌳 Tree</button>
-        </div>
-      </div>
+  <!-- ================= VIEW 2: EDITORIAL DIGITAL GARDEN (INDEX + READER) ================= -->
+  <section id="view-garden" class="view-container garden-editorial" data-garden-mode="index">
 
-      
-      <div style="padding:8px 12px; border-bottom:1px solid var(--border); display:flex; gap:6px;">
-        <input type="text" id="sidebarSearch" placeholder="Filter notes..." oninput="renderSidebarNotes()" style="flex:1; background:var(--bg); border:1px solid var(--border); padding:5px 8px; font-family:var(--font-mono); font-size:11px; color:var(--text); border-radius:3px; outline:none;">
-      </div>
-
-      <div id="sidebarNotesContainer" style="flex:1; overflow-y:auto; padding:8px;"></div>
-
-      <div style="padding:10px; border-top:1px solid var(--border); font-family:var(--font-mono); font-size:10px; color:var(--text-muted); display:flex; justify-content:space-between;">
-        <span id="noteCountLabel">Loading public notes…</span>
-        <span style="display:none; cursor:pointer;" onclick="openSyncModal()">Obsidian Sync</span>
-      </div>
-    </aside>
-
-    <!-- CENTER CANVAS: READING PANE -->
-    <main class="garden-reader" id="gardenReader">
-      <div class="garden-reader-content">
-        
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:20px; font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">
-          <div>
-            <span>notes / </span><span id="crumbFolder">robotics</span><span> / </span><span id="crumbFile">note.md</span>
-          </div>
-          <div class="garden-reader-actions" style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" id="focusReadingBtn" onclick="toggleGardenReadingFocus()" class="btn-action" aria-pressed="false" title="Collapse note index and graph to focus on reading (Esc to exit)">Focus reading</button>
-            <button type="button" id="restoreRailsBtn" onclick="restoreGardenRails()" class="btn-action" hidden title="Restore side panels">Show panels</button>
-            <button onclick="toggleRawView()" class="btn-action" style="padding:2px 6px;">
-              <span id="rawToggleLabel">&lt;/&gt; Raw .md</span>
-            </button>
+    <!-- MODE 1: GARDEN INDEX -->
+    <div id="gardenIndexShell" class="garden-index-shell">
+      <header class="garden-index-head">
+        <div>
+          <p class="garden-index-kicker" id="gardenIndexKicker">DIGITAL GARDEN &middot; PUBLIC NOTES</p>
+          <h1 class="garden-index-title">Notes, essays and working ideas</h1>
+          <p class="garden-index-sub">Living public notes from software engineering, responsible AI and robotics research — tended in the open rather than published only when finished.</p>
+          <div class="garden-stage-key" aria-label="Growth stage legend">
+            <span><i class="stage-dot seedling"></i>Seedling &mdash; early note</span>
+            <span><i class="stage-dot budding"></i>Budding &mdash; developing</span>
+            <span><i class="stage-dot evergreen"></i>Evergreen &mdash; settled</span>
           </div>
         </div>
+        <button type="button" class="garden-graph-launch" onclick="expandGardenGraph()" aria-label="Open interactive Knowledge Graph">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.5 6h9M6.2 8.2l4.6 7.6M17.8 8.2l-4.6 7.6"/></svg>
+          Knowledge Graph <span aria-hidden="true">↗</span>
+        </button>
+      </header>
 
-        <!-- Note Header -->
-        <header style="margin-bottom:24px;">
-          <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px; font-family:var(--font-mono); font-size:11px;">
-            <span id="noteStageBadge" style="border:1px solid var(--border); padding:1px 6px; border-radius:3px;">🌳 Evergreen</span>
-            <span id="noteConfidenceBadge" style="border:1px solid var(--border); padding:1px 6px; border-radius:3px; color:var(--text-muted);">Confidence: High</span>
-            <span id="noteTendedBadge" style="color:var(--text-muted); margin-left:auto;">Tended Oct 2026</span>
+      <div class="garden-index-controls">
+        <div class="garden-index-row">
+          <div class="garden-filter-group" id="gardenIndexTopics" role="group" aria-label="Filter notes by topic"></div>
+          <input type="search" id="sidebarSearch" class="garden-index-search" placeholder="Filter by title, tag or topic..." oninput="renderGardenIndex()" aria-label="Filter published Garden notes">
+        </div>
+        <div class="garden-index-row">
+          <div class="garden-filter-group" role="group" aria-label="Filter notes by growth stage">
+            <button type="button" id="f-all" class="garden-stage-pill active" onclick="filterStage('all')">All stages</button>
+            <button type="button" id="f-seedling" class="garden-stage-pill" onclick="filterStage('seedling')"><i class="stage-dot seedling"></i>Seedling</button>
+            <button type="button" id="f-budding" class="garden-stage-pill" onclick="filterStage('budding')"><i class="stage-dot budding"></i>Budding</button>
+            <button type="button" id="f-evergreen" class="garden-stage-pill" onclick="filterStage('evergreen')"><i class="stage-dot evergreen"></i>Evergreen</button>
+            <button type="button" id="gardenActiveTagChip" class="garden-active-tag" hidden onclick="clearGardenTagFilter()"></button>
+          </div>
+          <span id="noteCountLabel" style="font:11px/1.4 var(--font-mono); color:var(--text-muted);">Loading public notes…</span>
+        </div>
+      </div>
+
+      <div id="gardenIndexGrid" class="garden-index-grid"></div>
+    </div>
+
+    <!-- MODE 2: FOCUSED 2-COLUMN ARTICLE READER -->
+    <div id="gardenReaderShell" class="garden-reader-shell">
+      <main class="garden-reader" id="gardenReader">
+        <div class="garden-reader-content">
+
+          <div class="garden-reader-topbar">
+            <div class="garden-crumb-group">
+              <button type="button" class="garden-back-btn" onclick="showGardenIndex()">
+                <span aria-hidden="true">←</span> All notes
+              </button>
+              <span class="garden-crumb-text"><span id="crumbFolder">Responsible AI</span> / <span id="crumbFile">Note</span></span>
+            </div>
+            <div class="garden-reader-actions" style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn-action garden-mobile-graph-btn" onclick="expandGardenGraph()">Graph ↗</button>
+              <button type="button" id="focusReadingBtn" onclick="toggleGardenReadingFocus()" class="btn-action" aria-pressed="false" title="Hide side rail for distraction-free reading (Esc to exit)">Focus reading</button>
+              <button type="button" id="restoreRailsBtn" onclick="restoreGardenRails()" class="btn-action" hidden title="Show side rail">Show rail</button>
+              <button type="button" onclick="toggleRawView()" class="btn-action">
+                <span id="rawToggleLabel">&lt;/&gt; Raw .md</span>
+              </button>
+            </div>
           </div>
 
-          <h1 id="noteTitle" style="font-family:var(--font-serif); font-size:28px; font-weight:400; line-height:1.3; margin-bottom:8px;">
-            Note Title
-          </h1>
+          <header class="garden-article-header">
+            <div class="garden-article-meta">
+              <span id="noteStageBadge" class="garden-stage-badge"><i class="stage-dot budding"></i>Budding</span>
+              <span id="noteConfidenceBadge" class="garden-certainty-badge">Certainty: practical</span>
+              <span id="noteTendedBadge" class="garden-tended-meta">Tended Oct 2026</span>
+            </div>
 
-          <div id="noteTags" style="display:flex; gap:4px; flex-wrap:wrap;"></div>
-        </header>
+            <h1 id="noteTitle">Note Title</h1>
 
-        <!-- Prose Content -->
-        <article id="noteBody" class="prose"></article>
+            <div id="noteTags"></div>
+          </header>
 
-        <!-- Raw Markdown Inspector -->
-        <div id="rawMdBox" style="display:none; margin-top:24px; background:var(--surface); border:1px solid var(--border); border-radius:4px; padding:14px; font-family:var(--font-mono); font-size:11px; white-space:pre-wrap; color:var(--text-muted); line-height:1.5;"></div>
+          <article id="noteBody" class="prose"></article>
 
-      </div>
-    </main>
+          <div id="rawMdBox" style="display:none; margin-top:24px; background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:16px; font-family:var(--font-mono); font-size:11.5px; white-space:pre-wrap; color:var(--text-muted); line-height:1.6;"></div>
 
-    <!-- RIGHT RAIL: GRAPH & BACKLINKS -->
-    <aside class="garden-rightpane" id="gardenGraphRail" aria-label="Graph and note links">
-      <div style="padding:12px; border-bottom:1px solid var(--border);">
-        <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted); margin-bottom:6px; display:flex; justify-content:space-between;">
-          <span>KNOWLEDGE NETWORK</span>
-          <button class="garden-graph-expand" type="button" onclick="expandGardenGraph()" aria-label="Expand knowledge graph" title="Expand graph to explore connections">Expand ↗</button>
+          <footer id="gardenArticleFooter" class="garden-article-footer">
+            <div id="gardenFooterConnected" class="garden-footer-connected" hidden>
+              <span class="garden-footer-label">Connected notes</span>
+              <div id="gardenFooterConnectedChips" class="garden-connected-chips"></div>
+            </div>
+            <div id="gardenPrevNext" class="garden-prev-next"></div>
+            <div class="garden-footer-bar">
+              <button type="button" class="garden-back-btn" onclick="showGardenIndex()"><span aria-hidden="true">←</span> Back to all notes</button>
+              <button type="button" class="btn-action" onclick="copyCurrentNoteLink()">Copy note link</button>
+            </div>
+          </footer>
+
         </div>
-        <div style="border:1px solid var(--border); border-radius:4px; overflow:hidden;">
-          <canvas id="graphCanvas" role="img" aria-label="Interactive public note graph; choose a note using the buttons below"></canvas>
-        </div>
-        <div class="graph-stage-legend" aria-label="Note maturity colours"><span><i class="stage-dot seedling"></i>Seedling</span><span><i class="stage-dot budding"></i>Budding</span><span><i class="stage-dot evergreen"></i>Evergreen</span></div>
-        <p class="graph-sidebar-hint">Select a node, or expand the graph to browse all note titles.</p>
-      </div>
+      </main>
 
-      <div style="flex:1; overflow-y:auto; padding:14px;">
-        <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted); margin-bottom:8px; display:flex; justify-content:space-between;">
-          <span>BACKLINKS</span>
-          <span id="backlinksBadge">0</span>
-        </div>
-        <div id="backlinksContainer" style="display:flex; flex-direction:column; gap:6px;"></div>
+      <!-- QUIET STICKY RIGHT RAIL: TOC + MINI GRAPH + CONNECTED NOTES -->
+      <aside class="garden-rightpane" id="gardenGraphRail" aria-label="Outline, graph and note links">
+        <section class="garden-rail-section" id="gardenTocSection" hidden>
+          <div class="garden-rail-head">
+            <span>On this page</span>
+          </div>
+          <nav id="gardenTocList" class="garden-toc-list" aria-label="Article table of contents"></nav>
+        </section>
 
-        <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted); margin:18px 0 8px 0; display:flex; justify-content:space-between; border-top:1px solid var(--border); padding-top:14px;">
-          <span>OUTGOING WIKILINKS</span>
-          <span id="outgoingBadge">0</span>
-        </div>
-        <div id="outgoingContainer" style="display:flex; flex-direction:column; gap:4px;"></div>
-      </div>
-    </aside>
-    <div class="garden-splitter garden-splitter-left" data-side="left" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize notes explorer" aria-valuemin="160" aria-valuemax="420"></div>
-    <div class="garden-splitter garden-splitter-right" data-side="right" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize graph panel" aria-valuemin="200" aria-valuemax="460"></div>
+        <section class="garden-rail-section">
+          <div class="garden-rail-head">
+            <span>Knowledge network</span>
+            <button class="garden-graph-expand" type="button" onclick="expandGardenGraph()" aria-label="Expand knowledge graph" title="Expand graph to explore connections">Expand ↗</button>
+          </div>
+          <div style="border:1px solid var(--border); border-radius:8px; overflow:hidden; background:var(--card);">
+            <canvas id="graphCanvas" role="img" aria-label="Interactive public note graph; choose a note using the buttons below"></canvas>
+          </div>
+          <div class="graph-stage-legend" aria-label="Note maturity colours"><span><i class="stage-dot seedling"></i>Seedling</span><span><i class="stage-dot budding"></i>Budding</span><span><i class="stage-dot evergreen"></i>Evergreen</span></div>
+        </section>
+
+        <section class="garden-rail-section">
+          <div class="garden-rail-head">
+            <span>Backlinks</span>
+            <span id="backlinksBadge">0</span>
+          </div>
+          <div id="backlinksContainer" class="garden-rail-links"></div>
+        </section>
+
+        <section class="garden-rail-section">
+          <div class="garden-rail-head">
+            <span>Outgoing links</span>
+            <span id="outgoingBadge">0</span>
+          </div>
+          <div id="outgoingContainer" class="garden-rail-links"></div>
+        </section>
+      </aside>
+    </div>
   </section>
 
   <!-- Full-screen graph explorer; the existing graph canvas moves here temporarily. -->
@@ -762,9 +999,9 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
         <p class="graph-sidebar-hint">Select a node or expand the graph to browse connected private notes.</p>
       </div>
       <div class="kr-links-panel">
+        <details class="kr-outline-disclosure" open><summary>On this page</summary><div id="krOutline" class="kr-context-list"></div></details>
         <h3>Backlinks</h3><div id="krBacklinks" class="kr-context-list"><p>Indexing backlinks…</p></div>
         <h3>Outgoing wikilinks</h3><div id="krRelated" class="kr-context-list"><p>Open a note to see its links.</p></div>
-        <details class="kr-outline-disclosure"><summary>Note outline</summary><div id="krOutline" class="kr-context-list"></div></details>
       </div>
     </aside>
     <div class="garden-splitter garden-splitter-left" data-side="left" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize private notes explorer" aria-valuemin="160" aria-valuemax="420"></div>
@@ -784,36 +1021,24 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
   <p class="kr-privacy-note" hidden>Google OAuth grants account-wide read-only Drive scope; the interface browses only the specified private Knowledge folder. The public shell is not an owner-only server application.</p>
 
   <!-- ================= VIEW 3: NOW (BRISTOL LAB) ================= -->
-  <section id="view-now" class="view-container home-wrapper">
-    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
-      <div>
-        <div class="hero-meta" id="nowMetaTag">/now &middot; Personal research workbench</div>
-        <h1 class="hero-heading" id="nowHeaderTitle" style="margin-bottom:4px;">What I am doing now</h1>
-        <p class="hero-desc" id="nowHeaderDesc" style="margin-bottom:0;">
-          Bristol Robotics Laboratory &middot; University of Bristol &middot; Autumn 2026
-        </p>
-      </div>
+  <section id="view-now" class="view-container now-wrapper" aria-labelledby="nowHeaderTitle">
+    <div class="now-kicker" id="nowMetaTag">NOW &middot; UPDATED DECEMBER 2026 &middot; BRISTOL, UK</div>
+    <h1 id="nowHeaderTitle">What I am working on now</h1>
+    <p id="nowHeaderDesc">A snapshot of what is on my desk this term at the Bristol Robotics Laboratory, University of Bristol.</p>
 
-      <div style="display:flex; gap:8px; align-items:center;">
-        <button onclick="toggleNowRawView()" class="btn-action" style="padding:4px 10px; font-family:var(--font-mono); font-size:11px;">
-          <span id="nowRawToggleLabel">&lt;/&gt; Raw .md</span>
-        </button>
-        <button onclick="fetchNowMarkdown()" class="btn-action" title="Reload from now.md" style="padding:4px 8px;">
-          ↻
-        </button>
-      </div>
-    </div>
+    <div class="now-status-strip" id="nowStatusStrip" aria-label="Current term snapshot"></div>
 
-    <!-- Structured Card Grid dynamically populated from Markdown -->
+    <!-- Open editorial sections dynamically populated from now.md -->
     <div id="nowCardsContainer"></div>
 
-    <!-- Raw Markdown Read-Only Inspector (Matching Garden styling) -->
-    <div id="nowRawBox" style="display:none; margin-top:20px; background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:16px; font-family:var(--font-mono); font-size:11px; white-space:pre-wrap; color:var(--text-muted); line-height:1.6; user-select:text;"></div>
+    <!-- Optional Raw Markdown Inspector -->
+    <div id="nowRawBox" style="display:none; margin-top:20px; background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:18px; font-family:var(--font-mono); font-size:12px; white-space:pre-wrap; color:var(--text-muted); line-height:1.65; user-select:text;"></div>
 
-    <div style="margin-top:24px;">
-      <button onclick="switchView('garden')" class="btn-action" style="padding:8px 16px;">
-        &larr; Return to Notes & Knowledge Graph
-      </button>
+    <div class="now-actions">
+      <button type="button" onclick="switchView('home')" class="btn-action">Back to Home</button>
+      <button type="button" onclick="switchView('about')" class="btn-action">About me</button>
+      <button type="button" onclick="switchView('garden')" class="btn-action">Explore the Garden &rarr;</button>
+      <button type="button" onclick="toggleNowRawView()" class="now-raw-link" id="nowRawToggleLabel">View raw .md</button>
     </div>
   </section>
 
@@ -866,29 +1091,16 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
   </div>
 
   <!-- Floating Teddy Trigger Button -->
-  <button class="teddy-companion-btn" id="teddyBtn" onclick="toggleTeddyChat()" aria-controls="teddyChatDrawer" aria-expanded="false" title="Chat with Barnaby, Dheeraj's teddy bear assistant" aria-label="Open Teddy Bear Chat">
+  <button class="teddy-companion-btn" id="teddyBtn" onclick="toggleTeddyChat()" aria-controls="teddyChatDrawer" aria-expanded="false" title="Chat with Barnaby, Dheeraj's Garden guide" aria-label="Open Barnaby Garden Guide">
     <span class="teddy-badge-dot"></span>
-    <svg width="40" height="40" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="27" cy="28" r="14" fill="#a27b5c"/>
-      <circle cx="27" cy="28" r="8" fill="#e8a598"/>
-      <circle cx="73" cy="28" r="14" fill="#a27b5c"/>
-      <circle cx="73" cy="28" r="8" fill="#e8a598"/>
-      <ellipse cx="50" cy="54" rx="34" ry="30" fill="#b08968"/>
-      <path d="M68 18C64 12 60 17 65 21L70 21C75 17 71 12 67 18Z" fill="#e57373"/>
-      <path d="M72 21C77 17 82 20 78 26L73 23C77 28 72 31 68 25Z" fill="#e57373"/>
-      <circle cx="70" cy="22" r="3.5" fill="#d32f2f"/>
-      <ellipse cx="50" cy="62" rx="14" ry="11" fill="#ddb892"/>
-      <path d="M46 58C46 56 54 56 54 58C54 61 51 63 50 63C49 63 46 61 46 58Z" fill="#3e2723"/>
-      <path d="M50 63V67" stroke="#3e2723" stroke-width="1.8" stroke-linecap="round"/>
-      <path d="M45 66C47 69 53 69 55 66" stroke="#3e2723" stroke-width="1.8" stroke-linecap="round"/>
-      <circle cx="31" cy="61" r="5" fill="#f48fb1" opacity="0.6"/>
-      <circle cx="69" cy="61" r="5" fill="#f48fb1" opacity="0.6"/>
-      <circle cx="38" cy="48" r="4.2" fill="#2b1810"/>
-      <circle cx="36.5" cy="46.5" r="1.3" fill="#ffffff"/>
-      <path d="M34 44L31 42" stroke="#2b1810" stroke-width="1.4" stroke-linecap="round"/>
-      <circle cx="62" cy="48" r="4.2" fill="#2b1810"/>
-      <circle cx="60.5" cy="46.5" r="1.3" fill="#ffffff"/>
-      <path d="M66 44L69 42" stroke="#2b1810" stroke-width="1.4" stroke-linecap="round"/>
+    <svg width="32" height="32" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <circle cx="28" cy="29" r="13" stroke="currentColor" stroke-width="5"/>
+      <circle cx="72" cy="29" r="13" stroke="currentColor" stroke-width="5"/>
+      <ellipse cx="50" cy="56" rx="31" ry="27" fill="var(--card)" stroke="currentColor" stroke-width="5"/>
+      <ellipse cx="50" cy="64" rx="13" ry="10" stroke="currentColor" stroke-width="4"/>
+      <circle cx="38" cy="49" r="3.8" fill="currentColor"/>
+      <circle cx="62" cy="49" r="3.8" fill="currentColor"/>
+      <path d="M46 61h8M50 61v5m-5 2q5 4 10 0" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>
     </svg>
   </button>
 

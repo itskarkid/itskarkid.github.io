@@ -207,17 +207,34 @@ window.KnowledgeIntegration = (() => {
       const go=()=>{if(!isConnected())return;if(global)overlay.hidden=true;readFile(id);};
       let drag=null;
       const toSvg=e=>{const m=svg.getScreenCTM();if(!m)return null;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(m.inverse());};
+      const positionLabel = (lx, ly) => {
+        if (!global) {
+          const clampedX = Math.max(74, Math.min(w - 74, lx));
+          const below = ly + radius + 12 <= h - 6;
+          label.setAttribute('text-anchor', 'middle');
+          label.setAttribute('x', clampedX.toFixed(1));
+          label.setAttribute('y', (below ? ly + radius + 12 : Math.max(12, ly - radius - 6)).toFixed(1));
+        } else {
+          label.setAttribute('text-anchor', 'start');
+          label.setAttribute('x', (lx + radius + 3).toFixed(1));
+          label.setAttribute('y', (ly + 3).toFixed(1));
+        }
+      };
       g.addEventListener('pointerdown',e=>{const s=toSvg(e);if(!s)return;e.stopPropagation();drag={moved:false,sx:e.clientX,sy:e.clientY,dx:point[0]-s.x,dy:point[1]-s.y};g.setPointerCapture(e.pointerId);});
       g.addEventListener('pointermove',e=>{if(!drag)return;if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<4)return;drag.moved=true;const s=toSvg(e);if(!s)return;
         point[0]=Math.max(10,Math.min(w-10,s.x+drag.dx));point[1]=Math.max(10,Math.min(h-10,s.y+drag.dy));
-        circle.setAttribute('cx',point[0]);circle.setAttribute('cy',point[1]);label.setAttribute('x',point[0]+radius+3);label.setAttribute('y',point[1]+3);
+        circle.setAttribute('cx',point[0]);circle.setAttribute('cy',point[1]);positionLabel(point[0],point[1]);
         for(const [el,s2] of ends.get(id)||[]){el.setAttribute('x'+s2,point[0]);el.setAttribute('y'+s2,point[1]);}});
       g.addEventListener('pointerup',e=>{const moved=drag&&drag.moved;drag=null;if(g.hasPointerCapture(e.pointerId))g.releasePointerCapture(e.pointerId);g.dataset.dragged=moved?'1':'';});
       g.addEventListener('click',()=>{if(g.dataset.dragged){g.dataset.dragged='';return;}go();});g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
       g.addEventListener('mouseenter',()=>setFocus(id));g.addEventListener('mouseleave',()=>setFocus(null));g.addEventListener('focus',()=>setFocus(id));g.addEventListener('blur',()=>setFocus(null));
       const showLabel=id===activeId||(!global&&nodes.length<=6)||(global&&deg>=Math.max(4,maxDeg*.6));
-      const label=document.createElementNS(ns,'text');label.setAttribute('x',point[0]+radius+3);label.setAttribute('y',point[1]+3);label.setAttribute('font-size',global?'15':'9');
-      label.setAttribute('class','kr-label'+(showLabel?' kr-always':''));label.textContent=(f?.name||'').replace(/\.(md|markdown|txt)$/i,'').slice(0,26);g.append(label);
+      const label=document.createElementNS(ns,'text');label.setAttribute('font-size',global?'15':'9.5');
+      label.setAttribute('class','kr-label'+(showLabel?' kr-always':''));
+      const cleanName=(f?.name||'').replace(/\.(md|markdown|txt)$/i,'');
+      label.textContent=cleanName.length>26?cleanName.slice(0,25)+'…':cleanName;
+      positionLabel(point[0],point[1]);
+      g.append(label);
       groups.set(id,g);svg.append(g);
     });
     return svg;
@@ -284,11 +301,11 @@ window.KnowledgeIntegration = (() => {
       const html=window.gardenRenderMarkdown(escapedWikilinks,{privateMode:true});
       if(gen!==generation||!isConnected())return;
       noteBody.innerHTML=html;neutraliseLinks(noteBody);
-      // The article has the same title header as the Garden; remove only a matching first H1.
+      // The article has the same title header as the Garden; remove a matching first H1/H2 (normalising hyphens/en-dashes).
       const displayTitle = f.name.replace(/\.(md|markdown|txt)$/i,'');
-      // Obsidian notes sometimes begin with a separator or a blank paragraph before the H1.
+      const normTitle = s => String(s || '').replace(/[\u2010-\u2015\u2212]/g, '-').replace(/\s+/g, ' ').trim().toLocaleLowerCase();
       const openingElements = [...noteBody.children].slice(0, 8);
-      const repeatedHeading = openingElements.find(el => /^H[12]$/.test(el.tagName) && el.textContent.trim().toLocaleLowerCase() === displayTitle.toLocaleLowerCase());
+      const repeatedHeading = openingElements.find(el => /^H[12]$/.test(el.tagName) && normTitle(el.textContent) === normTitle(displayTitle));
       if(repeatedHeading) {
         const preceding = repeatedHeading.previousElementSibling;
         repeatedHeading.remove();

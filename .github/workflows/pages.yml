@@ -37,7 +37,7 @@ jobs:
           const path = require('node:path');
 
           fs.mkdirSync('_site', { recursive: true });
-          for (const filename of ['index.html', 'styles.css', 'bio.md', 'now.md', 'cv_dheeraj_karki.pdf']) {
+          for (const filename of ['index.html', 'styles.css', 'bio.md', 'now.md', 'Academic_CV.pdf']) {
             fs.copyFileSync(filename, path.join('_site', filename));
           }
           if (fs.existsSync('__support')) {

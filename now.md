@@ -1,38 +1,32 @@
 ---
-title: What I am doing now
-subtitle: Bristol Robotics Laboratory · University of Bristol
-updated: October 2026
+title: What I am working on now
+subtitle: A snapshot of what is on my desk this term at the Bristol Robotics Laboratory, University of Bristol.
+updated: December 2026
 location: Bristol, UK
+programme: MSc Robotics
+direction: MSc dissertation toward PhD research
 ---
-## 01 · Primary Academic Focus
 
-- **Core areas:** Multi-agent robotics, reinforcement learning (RL), and continual learning.
-- **Primary focus:** Multi-agent autonomous systems.
-- **Key research question:** How can robots determine whether shared information from other agents is still reliable enough to use?
-- **Methods of interest:** Reinforcement learning, Age of Information (AoI), and visual perception.
-- **Academic direction:** Develop this area through the MSc dissertation, with the aim of progressing towards PhD research.
-- **Current boundary:** Hardware design is interesting, but it is not a current research priority.
+## Current focus
 
-## 02 · Active Laboratory Experiments
+My main thread this term is multi-agent autonomous systems, centred on one question: how should a robot decide whether information shared by another agent is still reliable enough to act on?
 
-- **IR sensor spatial footprint:** Investigating the effective sensing area of the reflectance sensor and how different proportions of black/white surface within that footprint affect the measured reflectance value.
-- **Robot-based image scanning:** Group project developing a mobile robot that raster-scans a black-and-white image, moves accurately between pixels, detects surface intensity, and reconstructs the scanned image.
-- **Future of Robotics editorial:** Exploring how future robots could become more autonomous, adaptive, self-sustaining, explainable, and capable of learning from their environment and other agents.
-- **Apple counting using machine vision:** Developing a vision-based method to detect and count apples in images, with attention to object separation, segmentation/detection, and robustness to visual variation.
-- **Resistor colour-band identification:** Using machine vision to detect resistor colour bands and infer the corresponding resistance value from the detected colour sequence.
-- **Current priority:** All five activities are currently relevant rather than having one dominant experiment.
+- **Methods on my desk:** Reinforcement learning (RL), continual learning, Age of Information (AoI) and visual perception.
+- **How the pieces connect:** Practical work in sensing, robot motion, localisation and machine vision is building the base for an MSc dissertation that connects perception, information freshness and decision-making under uncertainty.
+- **Longer view:** Using the MSc as a foundation for PhD research in adaptive, decentralised and explainable multi-agent systems.
 
-## 03 · Research & Architectural Bridge
+## In the lab
 
-- **Bridge from current experiments to research:** Current work on sensing, robot motion, image scanning, and machine vision builds the practical foundation needed for autonomous multi-agent systems, where each robot must perceive the environment, localise itself, make decisions, and share information with other agents.
-- **Most relevant practical foundation:** The robot-based image scanning project is particularly useful because it combines sensing, motion control, positioning, environmental perception, and reconstruction of information from physical measurements.
+- **Robot-based image scanning:** Group project building a mobile robot that raster-scans a black-and-white image, moves cleanly between pixels, measures surface intensity and reconstructs the scanned result. It brings sensing, positioning, motion control and reconstruction together in one system.
+- **IR sensor spatial footprint:** Measuring the effective sensing area of an infrared reflectance sensor and testing how different black-and-white surface proportions within that area shift the reading.
+- **Resistor colour-band identification:** Machine-vision pipeline to locate resistors, read their colour bands and infer the resistance value from the detected sequence.
+- **Apple counting with machine vision:** Detecting and counting apples in images, with attention to object separation, segmentation and robustness under visual variation.
+- **Future of Robotics editorial:** Thinking and writing about what it takes for future robots to be adaptive, self-sustaining, explainable and able to learn from both their environment and other agents.
 
-## 04 · Current Boundaries & Reading
+## Reading and thinking
 
-- **Current scope:** Focus on multi-agent autonomy, reinforcement learning, continual learning, visual perception, and information reliability rather than broad robotics hardware development.
-- **Near-term boundary:** Build strong fundamentals in perception, robot motion, localisation, mapping, and RL before attempting a fully integrated multi-robot learning system.
-- **Research boundary:** Keep the MSc dissertation realistically scoped around a small number of interacting components, especially visual perception, AoI-based information reliability, and RL-based exploration/exploitation decisions.
-- **Not a current priority:** Mechanical design, advanced electronics, and low-level hardware design are useful background areas but are not the main research direction.
-- **Conceptual reading interest:** Broader ideas around explainability, epistemic reasoning, knowledge reliability, and how autonomous systems can justify what they know and why they act.
-- **Current learning strategy:** Use coursework and practical experiments to strengthen fundamentals first, then connect these ideas gradually into the dissertation architecture.
-- **Longer-term direction:** Use the MSc as a foundation for PhD-level research in adaptive, decentralised, explainable multi-agent autonomous systems.
+Alongside coursework and lab tests, I am reading around explainability, epistemic reasoning and knowledge reliability — how autonomous systems justify what they believe and why they act. Recent writing in the Garden connects directly to this thread, including [[Why did the robot choose hot water]] and [[Epistemic FactKG]].
+
+## Keeping scope clear
+
+Mechanical design, low-level electronics and custom hardware are useful background, and I enjoy seeing how physical platforms behave, but they are not my main priority this term. Right now I am keeping my focus on perception, motion fundamentals, reinforcement learning and information reliability so the MSc dissertation stays tightly scoped around a small set of interacting components.

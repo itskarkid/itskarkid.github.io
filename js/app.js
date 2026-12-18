@@ -168,6 +168,23 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       }
     }
 
+    function extractNoteSummary(markdown, maxLen = 155) {
+      const cleaned = String(markdown || '')
+        .replace(/```[\s\S]*?```/g, ' ')
+        .replace(/!\[\[[^\]]+\]\]/g, ' ')
+        .replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, '$2')
+        .replace(/\[\[([^\]]+)\]\]/g, '$1')
+        .replace(/^#{1,6}\s+.*$/gm, ' ')
+        .replace(/^\s*>\s*\[![^\]]+\][^\n]*$/gm, ' ')
+        .replace(/^\s*>\s?/gm, '')
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/[*_`~]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (cleaned.length <= maxLen) return cleaned;
+      return `${cleaned.slice(0, maxLen).replace(/\s+\S*$/, '').trim()}…`;
+    }
+
     const vault = {};
 
     async function fetchAllGardenNotes() {
@@ -199,7 +216,7 @@ const jsArg = v => esc(JSON.stringify(String(v)));
               featured: Boolean(metadata.featured),
               lastTended: metadata.lasttended || metadata.updated || '',
               tags: Array.isArray(metadata.tags) ? metadata.tags : (metadata.tags ? [metadata.tags] : []),
-              summary: metadata.summary || content.slice(0, 140),
+              summary: metadata.summary || extractNoteSummary(content),
               content
             };
           } catch (err) {
@@ -224,31 +241,83 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       return key.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
     }
 
+    let homeWritingTopic = 'all';
+
+    function setHomeWritingTopic(topic) {
+      homeWritingTopic = topic || 'all';
+      renderHomeWriting();
+    }
+
     function renderHomeWriting() {
       const grid = document.getElementById('homeWritingGrid');
+      const filterBar = document.getElementById('homeWritingFilters');
       if (!grid) return;
       const all = Object.values(vault);
       if (!all.length) return;
       const stageRank = { evergreen: 3, budding: 2, seedling: 1 };
-      const ranked = [...all].sort((a, b) =>
+      const sortNotes = list => [...list].sort((a, b) =>
         (Number(b.featured) - Number(a.featured)) ||
         ((stageRank[b.stage] || 0) - (stageRank[a.stage] || 0)) ||
         String(b.lastTended || '').localeCompare(String(a.lastTended || '')) ||
         a.title.localeCompare(b.title)
       );
-      const selected = [];
-      const seenFolders = new Set();
-      for (const note of ranked) {
-        if (selected.length >= 4) break;
-        if (!seenFolders.has(note.folder) || note.stage === 'evergreen' || note.featured) {
-          selected.push(note);
-          seenFolders.add(note.folder);
+
+      // Group notes by topic folder so every topic is represented and filterable
+      const byFolder = new Map();
+      for (const note of sortNotes(all)) {
+        const key = note.folder || 'general';
+        if (!byFolder.has(key)) byFolder.set(key, []);
+        byFolder.get(key).push(note);
+      }
+      const topicOrder = [...byFolder.keys()].sort((a, b) => {
+        const topA = byFolder.get(a)[0];
+        const topB = byFolder.get(b)[0];
+        return String(topB.lastTended || '').localeCompare(String(topA.lastTended || '')) || a.localeCompare(b);
+      });
+
+      if (homeWritingTopic !== 'all' && !byFolder.has(homeWritingTopic)) homeWritingTopic = 'all';
+
+      if (filterBar) {
+        const pills = [{ id: 'all', label: 'All topics', count: all.length }]
+          .concat(topicOrder.map(folder => ({
+            id: folder,
+            label: formatFolderLabel(folder),
+            count: byFolder.get(folder).length
+          })));
+        filterBar.replaceChildren(...pills.map(p => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `home-topic-pill${homeWritingTopic === p.id ? ' active' : ''}`;
+          btn.setAttribute('aria-pressed', String(homeWritingTopic === p.id));
+          btn.onclick = () => setHomeWritingTopic(p.id);
+          const countEl = document.createElement('span');
+          countEl.className = 'home-topic-count';
+          countEl.textContent = String(p.count);
+          btn.append(document.createTextNode(`${p.label} `), countEl);
+          return btn;
+        }));
+      }
+
+      let selected = [];
+      if (homeWritingTopic === 'all') {
+        // Round-robin across topics first so every topic appears in Suggested reading
+        const limit = 6;
+        const queues = topicOrder.map(f => [...byFolder.get(f)]);
+        let progressed = true;
+        while (selected.length < limit && progressed) {
+          progressed = false;
+          for (const q of queues) {
+            if (selected.length >= limit) break;
+            if (q.length) {
+              selected.push(q.shift());
+              progressed = true;
+            }
+          }
         }
+      } else {
+        selected = byFolder.get(homeWritingTopic) || [];
       }
-      for (const note of ranked) {
-        if (selected.length >= 4) break;
-        if (!selected.includes(note)) selected.push(note);
-      }
+
       grid.replaceChildren(...selected.map(note => {
         const card = document.createElement('a');
         card.className = 'home-writing-card';
@@ -279,8 +348,12 @@ const jsArg = v => esc(JSON.stringify(String(v)));
     let gardenNotesReady = false;
     const siteTitle = document.title;
     let currentStageFilter = 'all';
+    let gardenMode = 'index';
+    let gardenTopicFilter = 'all';
+    let gardenTagFilter = '';
     let isRawMd = false;
     let isNowRawMd = false;
+    let articleTocHeadings = [];
 
     let nowMarkdownSource = '';
 
@@ -289,7 +362,7 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       url.searchParams.delete('note');
       url.searchParams.delete('view');
       url.hash = '';
-      if (viewName === 'garden' && activeNoteId) url.searchParams.set('note', activeNoteId);
+      if (viewName === 'garden' && gardenMode === 'reader' && activeNoteId) url.searchParams.set('note', activeNoteId);
       else if (viewName !== 'home') url.searchParams.set('view', viewName);
       if (url.href !== window.location.href) window.history.pushState(null, '', url.href);
     }
@@ -299,10 +372,12 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       const url = new URL(window.location.href);
       const noteId = url.searchParams.get('note');
       let viewName = url.searchParams.get('view');
+      let mode = 'index';
       if (noteId) {
         if (Object.prototype.hasOwnProperty.call(vault, noteId)) {
           activeNoteId = noteId;
           viewName = 'garden';
+          mode = 'reader';
         } else {
           url.searchParams.delete('note');
           url.searchParams.delete('view');
@@ -310,7 +385,7 @@ const jsArg = v => esc(JSON.stringify(String(v)));
           viewName = 'home';
         }
       }
-      switchView(['garden', 'now', 'about'].includes(viewName) ? viewName : 'home', false);
+      switchView(['garden', 'now', 'about'].includes(viewName) ? viewName : 'home', false, { mode });
     }
 
     window.addEventListener('popstate', restorePageFromUrl);
@@ -339,10 +414,11 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       return 'leaf';
     }
 
-    // NOW MARKDOWN CARD PARSER & RENDERER
+    // NOW MARKDOWN EDITORIAL PARSER & RENDERER
     function parseAndRenderNowMarkdown(md) {
       nowMarkdownSource = md;
       const cardsContainer = document.getElementById('nowCardsContainer');
+      const statusStrip = document.getElementById('nowStatusStrip');
       const headerTitle = document.getElementById('nowHeaderTitle');
       const headerDesc = document.getElementById('nowHeaderDesc');
       const metaTag = document.getElementById('nowMetaTag');
@@ -351,88 +427,131 @@ const jsArg = v => esc(JSON.stringify(String(v)));
 
       // 1. Parse Frontmatter if present
       let cleanMd = md;
+      const fm = {};
       const frontmatterMatch = md.match(/^---\s*[\r\n]+([\s\S]*?)[\r\n]+---\s*[\r\n]+/);
       if (frontmatterMatch) {
         cleanMd = md.slice(frontmatterMatch[0].length);
-        const fmLines = frontmatterMatch[1].split('\n');
-        const fm = {};
-        fmLines.forEach(line => {
-          const parts = line.split(':');
-          if (parts.length >= 2) {
-            const key = parts[0].trim().toLowerCase();
-            const val = parts.slice(1).join(':').trim();
-            fm[key] = val;
+        frontmatterMatch[1].split('\n').forEach(line => {
+          const idx = line.indexOf(':');
+          if (idx > 0) {
+            fm[line.slice(0, idx).trim().toLowerCase()] = line.slice(idx + 1).trim();
           }
         });
         if (fm.title && headerTitle) headerTitle.textContent = fm.title;
         if (fm.subtitle && headerDesc) headerDesc.textContent = fm.subtitle;
-        if (fm.updated && metaTag) metaTag.textContent = `/now · Updated ${fm.updated} · ${fm.location || 'Bristol Robotics Lab'}`;
+        if (metaTag) {
+          const parts = ['NOW'];
+          if (fm.updated) parts.push(`Updated ${fm.updated}`);
+          if (fm.location) parts.push(fm.location);
+          metaTag.textContent = parts.join(' · ');
+        }
       }
 
-      // 2. Render compact source-derived summaries, expanding to unaltered full Markdown.
-      // The full text is always rendered from now.md, never copied into the HTML template.
+      if (statusStrip) {
+        const statusItems = [
+          { label: 'Location', value: fm.location || 'Bristol, UK' },
+          { label: 'Programme', value: fm.programme || 'MSc Robotics' },
+          { label: 'Working toward', value: fm.direction || 'MSc dissertation & PhD research' }
+        ];
+        statusStrip.replaceChildren(...statusItems.map(item => {
+          const cell = document.createElement('div');
+          cell.className = 'now-status-cell';
+          const lbl = document.createElement('span');
+          lbl.className = 'now-status-label';
+          lbl.textContent = item.label;
+          const val = document.createElement('span');
+          val.className = 'now-status-value';
+          val.textContent = item.value;
+          cell.append(lbl, val);
+          return cell;
+        }));
+      }
+
+      // 2. Render open, scannable sections directly from now.md (no collapsed accordions)
       const sections = cleanMd.split(/(?=^##\s+)/gm);
-      const cards = [];
-      sections.forEach((section) => {
-        const trimmed = section.trim();
+      const rendered = [];
+
+      sections.forEach(rawSection => {
+        const trimmed = rawSection.trim();
         const headingMatch = trimmed.match(/^##\s+(.+)$/m);
         if (!headingMatch) return;
-        const cardTitle = headingMatch[1].trim();
+        const sectionTitle = headingMatch[1].trim();
         const bodyContent = trimmed.replace(/^##\s+.+$/m, '').trim();
-        const items = bodyContent.split('\n').filter(line => /^\s*[-*]\s+/.test(line));
-        // Extract the first two actual statements from this section; do not invent summaries.
-        const summaryText = items.slice(0, 2).map(line => line
-          .replace(/^\s*[-*]\s+/, '')
-          .replace(/\*\*([^*]+)\*\*/g, '$1')
-          .replace(/^([^:]{1,70}):\s*/, '')
-          .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-          .trim()).join(' · ');
-        cards.push({ title:cardTitle, body:bodyContent, summary:summaryText });
+        const isScopeNote = /scope|boundary|setting aside|not focusing/i.test(sectionTitle);
+
+        const sectionEl = document.createElement('section');
+        sectionEl.className = isScopeNote ? 'now-editorial-section now-scope-note' : 'now-editorial-section';
+
+        const head = document.createElement('div');
+        head.className = 'now-section-head';
+        if (!isScopeNote) {
+          const iconWrap = document.createElement('span');
+          iconWrap.className = 'now-section-icon';
+          iconWrap.setAttribute('aria-hidden', 'true');
+          iconWrap.innerHTML = lrgIcon(lrgTopicIcon(sectionTitle));
+          head.append(iconWrap);
+        }
+        const h2 = document.createElement('h2');
+        h2.className = 'now-section-title';
+        h2.textContent = sectionTitle;
+        head.append(h2);
+        sectionEl.append(head);
+
+        // If section is a clean list of **Title:** Description items (3+), display as open 2-column lab cards
+        const nonEmptyLines = bodyContent.split('\n').map(l => l.trim()).filter(Boolean);
+        const labeledCards = nonEmptyLines.map(line => line.match(/^[-*]\s+\*\*([^*]+?)(?::)?\*\*:?\s*(.+)$/));
+        const isCardGrid = !isScopeNote && nonEmptyLines.length >= 3 && labeledCards.every(Boolean);
+
+        if (isCardGrid) {
+          const grid = document.createElement('div');
+          grid.className = 'now-lab-grid';
+          labeledCards.forEach((match, idx) => {
+            const card = document.createElement('article');
+            const isOddLast = labeledCards.length % 2 === 1 && idx === labeledCards.length - 1;
+            card.className = isOddLast ? 'now-lab-card is-wide' : 'now-lab-card';
+            const titleEl = document.createElement('h3');
+            titleEl.className = 'now-lab-card-title';
+            titleEl.textContent = match[1].trim();
+            const descEl = document.createElement('p');
+            descEl.className = 'now-lab-card-desc';
+            descEl.innerHTML = parseWikilinks(match[2].trim());
+            card.append(titleEl, descEl);
+            grid.append(card);
+          });
+          sectionEl.append(grid);
+        } else {
+          const body = document.createElement('div');
+          body.className = 'now-editorial-body';
+          body.innerHTML = renderMarkdown(bodyContent);
+          sectionEl.append(body);
+        }
+
+        rendered.push(sectionEl);
       });
-      const escapeNow = value => String(value).replace(/[&<>"']/g, char =>
-        ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-      cardsContainer.replaceChildren(...cards.map((card, index) => {
-        const section = document.createElement('section');
-        section.className = 'now-card lrg-compact-card' + (index === 0 ? ' is-featured' : '') + (index === cards.length - 1 ? ' is-last' : '');
-        const heading = document.createElement('div');
-        heading.className = 'lrg-compact-heading';
-        heading.innerHTML = `<span class="lrg-card-icon">${lrgIcon(lrgTopicIcon(card.title))}</span>`;
-        const title = document.createElement('h3');
-        title.textContent = card.title;
-        heading.append(title);
-        const summary = document.createElement('p');
-        summary.className = 'lrg-compact-summary';
-        summary.textContent = card.summary || 'Open the full section below.';
-        const details = document.createElement('details');
-        details.className = 'lrg-now-details';
-        const toggle = document.createElement('summary');
-        toggle.textContent = 'Read details';
-        const body = document.createElement('div');
-        body.className = 'prose lrg-workbench-prose';
-        body.innerHTML = renderMarkdown(card.body);
-        details.append(toggle, body);
-        section.append(heading, summary, details);
-        return section;
-      }));
+
+      cardsContainer.replaceChildren(...rendered);
       setupHoverTooltips();
     }
 
-    // Toggle raw / card view for Now page
+    // Toggle raw / editorial view for Now page
     function toggleNowRawView() {
       isNowRawMd = !isNowRawMd;
       const rawBox = document.getElementById('nowRawBox');
       const cardsBox = document.getElementById('nowCardsContainer');
+      const stripBox = document.getElementById('nowStatusStrip');
       const label = document.getElementById('nowRawToggleLabel');
 
       if (isNowRawMd) {
         rawBox.style.display = 'block';
-        cardsBox.style.display = 'none';
-        label.textContent = 'View Cards';
+        cardsBox.style.setProperty('display', 'none', 'important');
+        if (stripBox) stripBox.style.display = 'none';
+        label.textContent = 'View formatted page';
         rawBox.textContent = nowMarkdownSource;
       } else {
         rawBox.style.display = 'none';
         cardsBox.style.removeProperty('display');
-        label.textContent = '</> Raw .md';
+        if (stripBox) stripBox.style.removeProperty('display');
+        label.textContent = 'View raw .md';
       }
     }
 
@@ -620,30 +739,44 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       return hour < 18 ? 'Day' : 'Night';
     }
 
-    let themeOverride = null;
+    const THEME_STORAGE_KEY = 'garden.theme';
+    let themeOverride = (() => {
+      const q = new URLSearchParams(window.location.search).get('theme');
+      if (q === 'light' || q === 'dark') return q;
+      try {
+        const saved = localStorage.getItem(THEME_STORAGE_KEY);
+        return saved === 'light' || saved === 'dark' ? saved : null;
+      } catch (_) {
+        return null;
+      }
+    })();
 
-    function getDefaultTheme(date = new Date()) {
-      return getZoneState(date) === 'Day' ? 'light' : 'dark';
+    function getDefaultTheme() {
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
+      return 'light';
     }
 
     function toggleTheme() {
       const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      themeOverride = theme === getDefaultTheme() ? null : theme;
+      themeOverride = theme;
+      try { localStorage.setItem(THEME_STORAGE_KEY, theme); } catch (_) {}
       refreshLocationTheme();
     }
 
     function updatePortraitState(date = new Date()) {
+      const debug = new URLSearchParams(window.location.search).get('debug') === '1';
       const state = getZoneState(date);
-      const sleeping = state === 'Sleeping';
+      const sleeping = debug && state === 'Sleeping';
+      const activeTheme = document.documentElement.getAttribute('data-theme') || getDefaultTheme();
       const portrait = document.getElementById('avatarSvgFallback');
       const frame = portrait.closest('.profile-avatar-frame');
-      frame.setAttribute('data-theme', getDefaultTheme(date));
+      frame.setAttribute('data-theme', activeTheme);
       frame.setAttribute('data-season', document.documentElement.getAttribute('data-season'));
-      portrait.setAttribute('data-zone', state === 'Day' ? 'day' : 'night');
+      portrait.setAttribute('data-zone', activeTheme === 'dark' ? 'night' : 'day');
       portrait.setAttribute('data-sleeping', String(sleeping));
       portrait.setAttribute('aria-label', sleeping
         ? 'Dheeraj Karki is sleeping; window closed until 06:00 local time'
-        : 'Seasonal cartoon portrait of Dheeraj Karki');
+        : 'Seasonal portrait of Dheeraj Karki');
     }
 
     function applyDayNight(date = new Date()) {
@@ -658,9 +791,41 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       updatePortraitState(date);
     }
 
+    function setPortraitMode(mode, isFallback = false) {
+      const frame = document.getElementById('profileAvatarFrame');
+      const btn = document.getElementById('portraitModeToggle');
+      if (!frame) return;
+      const next = mode === 'illustrated' ? 'illustrated' : 'photo';
+      frame.setAttribute('data-portrait-mode', next);
+      if (btn) {
+        if (isFallback) {
+          btn.hidden = true;
+        } else {
+          btn.hidden = false;
+          const isIllus = next === 'illustrated';
+          btn.textContent = isIllus ? 'Photo' : 'Season SVG';
+          btn.title = isIllus ? 'Switch back to portrait photo' : 'Preview seasonal illustration';
+          btn.setAttribute('aria-label', btn.title);
+          btn.setAttribute('aria-pressed', String(isIllus));
+        }
+      }
+    }
+
+    function togglePortraitMode() {
+      const frame = document.getElementById('profileAvatarFrame');
+      if (!frame) return;
+      const current = frame.getAttribute('data-portrait-mode') || 'photo';
+      setPortraitMode(current === 'photo' ? 'illustrated' : 'photo');
+    }
+
     function applySeason() {
+      const params = new URLSearchParams(window.location.search);
+      const urlSeason = params.get('season');
+      const validSeasons = ['spring', 'summer', 'autumn', 'winter', 'monsoon'];
       const preview = document.getElementById('seasonPreview').value;
-      const season = preview === 'auto' ? getSeason() : preview;
+      const season = preview !== 'auto'
+        ? preview
+        : (validSeasons.includes(urlSeason) ? urlSeason : getSeason());
       document.documentElement.setAttribute('data-season', season);
       const names = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter', monsoon: 'Monsoon' };
       const icons = {
@@ -671,6 +836,10 @@ const jsArg = v => esc(JSON.stringify(String(v)));
         monsoon: '<path d="M5 12a7 7 0 0 1 14 0Z"/><path d="M12 12v6q0 3 3 1"/><path d="M5 17l-1 2M9 17l-1 2M19 17l-1 2"/>'
       };
       document.getElementById('seasonIcon').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${icons[season]}</svg>`;
+      const homeIcon = document.getElementById('homeSeasonIcon');
+      const homeText = document.getElementById('homeSeasonText');
+      if (homeIcon) homeIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${icons[season]}</svg>`;
+      if (homeText) homeText.textContent = `${names[season]} · ${themeLocation.name || 'Bristol'}`;
       document.getElementById('companionSeason').textContent = names[season];
       document.getElementById('teddyBtn').title = `Chat with Barnaby (${names[season]})`;
       applyDayNight();
@@ -699,67 +868,36 @@ const jsArg = v => esc(JSON.stringify(String(v)));
 
     function addSeasonalAccessories() {
       const artwork = `
-        <ellipse cx="60" cy="106" rx="32" ry="18" fill="#9b7153"/>
-        <circle cx="29" cy="36" r="17" fill="#a87957" stroke="#72503d" stroke-width="2"/>
-        <circle cx="29" cy="36" r="10" fill="#d8aa8c"/>
-        <circle cx="91" cy="36" r="17" fill="#a87957" stroke="#72503d" stroke-width="2"/>
-        <circle cx="91" cy="36" r="10" fill="#d8aa8c"/>
-        <ellipse cx="60" cy="65" rx="38" ry="33" fill="#bc9470" stroke="#72503d" stroke-width="2"/>
-        <path d="M34 49Q42 36 55 38" stroke="#d8b896" stroke-width="4" stroke-linecap="round"/>
-        <ellipse cx="60" cy="77" rx="17" ry="13" fill="#ecd0ac"/>
-        <circle cx="46" cy="62" r="4.5" fill="#30251f"/>
-        <circle cx="74" cy="62" r="4.5" fill="#30251f"/>
-        <circle cx="44.5" cy="60.5" r="1.5" fill="#fff6e8"/>
-        <circle cx="72.5" cy="60.5" r="1.5" fill="#fff6e8"/>
-        <ellipse cx="36" cy="77" rx="6" ry="4" fill="#cc8e7c" opacity="0.65"/>
-        <ellipse cx="84" cy="77" rx="6" ry="4" fill="#cc8e7c" opacity="0.65"/>
-        <path d="M54 73Q60 69 66 73Q66 78 60 80Q54 78 54 73Z" fill="#443126"/>
-        <path d="M60 80V84M52 84Q60 91 68 84" stroke="#443126" stroke-width="2.5" stroke-linecap="round"/>
-        <g class="season-accessory spring">
-          <path d="M32 95Q60 103 88 95L76 111L60 104L44 111Z" class="season-fabric" stroke="#547d62" stroke-width="2"/>
-          <path d="M30 39Q58 22 89 38" stroke="#56795d" stroke-width="5" stroke-linecap="round"/>
-          <path d="M35 31Q22 16 23 34Q27 42 35 37M80 30Q96 16 94 34Q89 42 82 37" fill="#72996f"/>
-          <g fill="#edc9d8" stroke="#ad718e" stroke-width="1.5">
-            <circle cx="45" cy="26" r="6"/><circle cx="38" cy="33" r="6"/>
-            <circle cx="52" cy="33" r="6"/><circle cx="45" cy="39" r="6"/>
-            <circle cx="78" cy="27" r="6"/><circle cx="71" cy="34" r="6"/>
-            <circle cx="85" cy="34" r="6"/><circle cx="78" cy="40" r="6"/>
-          </g>
-          <circle cx="45" cy="33" r="4" fill="#d1a64d"/>
-          <circle cx="78" cy="34" r="4" fill="#d1a64d"/>
+        <circle cx="28" cy="31" r="12.5" stroke="currentColor" stroke-width="5"/>
+        <circle cx="72" cy="31" r="12.5" stroke="currentColor" stroke-width="5"/>
+        <ellipse cx="50" cy="57" rx="30" ry="26" fill="var(--card)" stroke="currentColor" stroke-width="5"/>
+        <ellipse cx="50" cy="65" rx="12.5" ry="9.5" stroke="currentColor" stroke-width="3.8"/>
+        <circle cx="38" cy="50" r="3.6" fill="currentColor"/>
+        <circle cx="62" cy="50" r="3.6" fill="currentColor"/>
+        <path d="M46 62h8M50 62v5m-5 2q5 4 10 0" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+        <g class="season-accessory spring" stroke="var(--season-detail)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none">
+          <path d="M50 31V18"/>
+          <path d="M50 22Q39 20 39 11Q49 12 50 22Z"/>
+          <path d="M50 20Q61 18 61 10Q51 11 50 20Z"/>
         </g>
-        <g class="season-accessory summer">
-          <path d="M35 96L45 92Q60 101 75 92L85 96L89 119H31Z" class="season-fabric"/>
-          <path d="M35 37L41 14Q60 7 79 14L85 37Z" fill="#d8bc79" stroke="#98753f" stroke-width="2"/>
-          <path d="M37 29H83V38H37Z" class="season-fabric"/>
-          <path d="M21 39Q60 29 99 39L95 47Q60 41 25 47Z" fill="#e4ca8d" stroke="#98753f" stroke-width="2"/>
-          <path d="M31 58L37 57M83 57L89 58M55 61H65" stroke="#384f54" stroke-width="4"/>
-          <rect x="34" y="55" width="23" height="16" rx="6" fill="#253c42" stroke="#e1b968" stroke-width="2.5"/>
-          <rect x="63" y="55" width="23" height="16" rx="6" fill="#253c42" stroke="#e1b968" stroke-width="2.5"/>
-          <path d="M39 59L43 66M68 59L72 66" stroke="#a4c5c7" stroke-width="2" stroke-linecap="round"/>
+        <g class="season-accessory summer" stroke="var(--season-detail)" stroke-width="3.4" stroke-linecap="round" fill="none">
+          <circle cx="82" cy="16" r="4.5"/>
+          <path d="M82 6v2.5M82 23.5V26M72 16h2.5M89.5 16H92M75 9l1.8 1.8M87.2 21.2L89 23"/>
         </g>
-        <g class="season-accessory autumn">
-          <path d="M31 99Q60 88 89 99L94 120H26Z" fill="#63735b"/>
-          <path d="M28 36Q22 17 51 15Q82 8 94 28L88 39Z" fill="#798568" stroke="#4e6049" stroke-width="2"/>
-          <path d="M37 36Q60 30 84 35" stroke="#495944" stroke-width="7" stroke-linecap="round"/>
-          <path d="M69 15L67 8" stroke="#4e6049" stroke-width="4" stroke-linecap="round"/>
-          <path d="M81 25Q97 14 94 36Q83 41 81 25Z" fill="#c89354"/>
-          <path d="M32 92Q60 103 88 92L88 103Q60 114 32 103Z" fill="#c48b50" stroke="#9b6a38" stroke-width="2"/>
-          <path d="M42 103L37 119H51L57 105Z" fill="#c48b50" stroke="#9b6a38" stroke-width="2"/>
-          <path d="M45 99L48 108M58 101L60 109M72 100L74 107M40 113H51" stroke="#e5c596" stroke-width="2"/>
+        <g class="season-accessory autumn" stroke="var(--season-detail)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+          <path d="M77 25c9-2 13-8 13-15-7 0-13 4-15 13"/>
+          <path d="M73 27l9-9"/>
         </g>
-        <g class="season-accessory winter">
-          <path d="M29 36Q31 11 60 12Q89 11 91 36Z" fill="#6194b6" stroke="#365e7c" stroke-width="2"/>
-          <path d="M41 19L39 34M53 16L52 34M66 16L67 34M78 20L80 34" stroke="#a5c8dc" stroke-width="3" stroke-linecap="round"/>
-          <circle cx="60" cy="11" r="8" fill="#e3eaf0" stroke="#a0b7ca" stroke-width="2"/>
-          <rect x="26" y="32" width="68" height="12" rx="5" fill="#d4e2ec" stroke="#9ab7cc" stroke-width="2"/>
-          <path d="M36 35V41M46 35V41M56 35V41M66 35V41M76 35V41M86 35V41" stroke="#a0bbce" stroke-width="2"/>
-          <path d="M31 93Q60 104 89 93L89 105Q60 116 31 105Z" fill="#6194b6" stroke="#365e7c" stroke-width="2"/>
-          <path d="M41 105L37 120H51L56 108Z" fill="#6194b6" stroke="#365e7c" stroke-width="2"/>
-          <path d="M40 99L43 109M52 102L54 112M66 102L68 112M79 99L81 109M39 115H52" stroke="#d4e2ec" stroke-width="3"/>
+        <g class="season-accessory winter" stroke="var(--season-detail)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+          <path d="M29 77q21 9 42 0"/>
+          <path d="M60 80l3 10"/>
+          <path d="M83 10v10M78 15h10" stroke-width="3"/>
+        </g>
+        <g class="season-accessory monsoon" stroke="var(--season-detail)" stroke-width="3.4" stroke-linecap="round" fill="none">
+          <path d="M76 9l-3 7M86 12l-3 7M66 10l-2 5"/>
         </g>`;
       document.querySelectorAll('#teddyBtn svg, .teddy-mini-avatar svg').forEach(avatar => {
-        avatar.setAttribute('viewBox', '0 0 120 120');
+        avatar.setAttribute('viewBox', '0 0 100 100');
         avatar.innerHTML = artwork;
       });
     }
@@ -779,7 +917,27 @@ const jsArg = v => esc(JSON.stringify(String(v)));
     window.setInterval(refreshLocationTheme, 60000);
 
     // 3. VIEW SWITCHER
-    function switchView(viewName, updateUrl = true) {
+    function setGardenMode(mode) {
+      gardenMode = mode === 'reader' ? 'reader' : 'index';
+      const garden = document.getElementById('view-garden');
+      if (garden) garden.setAttribute('data-garden-mode', gardenMode);
+    }
+
+    function showGardenIndex(updateUrl = true) {
+      const garden = document.getElementById('view-garden');
+      if (garden?.classList.contains('reading-focus')) setGardenReadingFocus(false);
+      setGardenMode('index');
+      if (!garden?.classList.contains('active')) {
+        switchView('garden', updateUrl, { mode: 'index' });
+        return;
+      }
+      renderGardenIndex();
+      document.title = 'Digital Garden | Dheeraj Karki';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (updateUrl) writePageUrl('garden');
+    }
+
+    function switchView(viewName, updateUrl = true, opts = {}) {
       if (viewName === 'knowledge' && !window.KnowledgeIntegration?.isConnected()) { window.KnowledgeIntegration?.login(); return; }
       document.querySelectorAll('.view-container').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
@@ -790,9 +948,15 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       if (btn) btn.classList.add('active');
 
       if (viewName === 'garden') {
-        renderSidebarNotes();
-        loadGardenNote(activeNoteId, false);
-        setTimeout(initGraph, 60);
+        const nextMode = opts.mode || 'index';
+        setGardenMode(nextMode);
+        renderGardenIndex();
+        if (nextMode === 'reader' && activeNoteId && vault[activeNoteId]) {
+          loadGardenNote(activeNoteId, false);
+          setTimeout(initGraph, 60);
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
       } else if (viewName === 'knowledge') {
         window.KnowledgeIntegration?.updateStatus();
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -803,14 +967,13 @@ const jsArg = v => esc(JSON.stringify(String(v)));
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
-      // Toggle mobile garden bottom bar visibility
-      const mobileBar = document.getElementById('mobileGardenBar');
-      if (mobileBar) {
-        mobileBar.style.display = (viewName === 'garden' && window.innerWidth <= 900) ? 'flex' : 'none';
-      }
-      document.title = viewName === 'garden' && vault[activeNoteId]
+      document.title = viewName === 'garden' && gardenMode === 'reader' && vault[activeNoteId]
         ? `${vault[activeNoteId].title} | Dheeraj Karki`
-        : viewName === 'about' ? `About | Dheeraj Karki` : viewName === 'now' ? `Now | Dheeraj Karki` : viewName === 'knowledge' ? `Knowledge | Dheeraj Karki` : siteTitle;
+        : viewName === 'garden' ? 'Digital Garden | Dheeraj Karki'
+        : viewName === 'about' ? 'About | Dheeraj Karki'
+        : viewName === 'now' ? 'Now | Dheeraj Karki'
+        : viewName === 'knowledge' ? 'Knowledge | Dheeraj Karki'
+        : siteTitle;
       if (updateUrl) writePageUrl(viewName);
     }
 
@@ -972,8 +1135,9 @@ const jsArg = v => esc(JSON.stringify(String(v)));
     }
 
     function openNoteInGarden(id) {
+      if (!vault[id]) return;
       activeNoteId = id;
-      switchView('garden');
+      switchView('garden', true, { mode: 'reader' });
     }
 
     // 4. PARSER & WIKILINKS
@@ -1045,7 +1209,8 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       const link = event.target.closest('a.wikilink[data-target]');
       if (!link) return;
       event.preventDefault();
-      loadGardenNote(link.dataset.target);
+      const resolved = resolveNoteLink(link.dataset.target);
+      openNoteInGarden(resolved ? resolved.id : link.dataset.target);
     });
 
     GardenWidgets.install(marked);
@@ -1138,21 +1303,133 @@ const jsArg = v => esc(JSON.stringify(String(v)));
     })();
 
 
-    // 5. NOTE RENDERER
+    // 5. NOTE RENDERER, TOC & CONTINUITY FOOTER
+    function getSortedGardenNotes() {
+      const stageRank = { evergreen: 3, budding: 2, seedling: 1 };
+      return Object.values(vault).sort((a, b) =>
+        (Number(b.featured) - Number(a.featured)) ||
+        ((stageRank[b.stage] || 0) - (stageRank[a.stage] || 0)) ||
+        String(b.lastTended || '').localeCompare(String(a.lastTended || '')) ||
+        a.title.localeCompare(b.title)
+      );
+    }
+
+    function getReadMinutes(content) {
+      const wordCount = (String(content || '').match(/\b\w+\b/g) || []).length;
+      return Math.max(1, Math.round(wordCount / 210));
+    }
+
+    function renderArticleToc() {
+      const section = document.getElementById('gardenTocSection');
+      const list = document.getElementById('gardenTocList');
+      const body = document.getElementById('noteBody');
+      if (!section || !list || !body) return;
+
+      const headings = [...body.querySelectorAll('h2, h3')];
+      articleTocHeadings = [];
+      if (headings.length < 2) {
+        section.hidden = true;
+        list.replaceChildren();
+        return;
+      }
+
+      const usedIds = new Set();
+      const buttons = headings.map((el, idx) => {
+        const text = el.textContent.trim();
+        let slug = text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `section-${idx + 1}`;
+        while (usedIds.has(slug)) slug += `-${idx + 1}`;
+        usedIds.add(slug);
+        el.id = slug;
+        el.style.scrollMarginTop = '88px';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'garden-toc-link' + (el.tagName === 'H3' ? ' is-h3' : '');
+        btn.textContent = text;
+        btn.addEventListener('click', () => {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          updateActiveTocHeading(slug);
+        });
+        articleTocHeadings.push({ id: slug, el, btn });
+        return btn;
+      });
+
+      list.replaceChildren(...buttons);
+      section.hidden = false;
+      updateActiveTocHeading(articleTocHeadings[0]?.id);
+    }
+
+    function updateActiveTocHeading(forcedId) {
+      if (!articleTocHeadings.length) return;
+      let activeId = forcedId;
+      if (!activeId) {
+        activeId = articleTocHeadings[0].id;
+        for (const item of articleTocHeadings) {
+          const top = item.el.getBoundingClientRect().top;
+          if (top <= 130) activeId = item.id;
+          else break;
+        }
+      }
+      for (const item of articleTocHeadings) {
+        item.btn.classList.toggle('is-active', item.id === activeId);
+      }
+    }
+    window.addEventListener('scroll', () => {
+      if (gardenMode === 'reader' && document.getElementById('view-garden')?.classList.contains('active')) {
+        updateActiveTocHeading();
+      }
+    }, { passive: true });
+
+    function copyCurrentNoteLink() {
+      const url = new URL(window.location.href);
+      if (activeNoteId) {
+        url.searchParams.delete('view');
+        url.searchParams.set('note', activeNoteId);
+      }
+      const text = url.href;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      const toast = document.getElementById('copyToast');
+      const toastMsg = document.getElementById('toastMessage');
+      if (toast && toastMsg) {
+        toastMsg.textContent = 'Note link copied to clipboard!';
+        toast.style.opacity = '1';
+        toast.style.transform = 'translateX(-50%) translateY(0)';
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateX(-50%) translateY(20px)';
+        }, 2200);
+      }
+    }
+
     function loadGardenNote(id, updateUrl = true) {
       if (!vault[id]) return;
       activeNoteId = id;
+      setGardenMode('reader');
       const note = vault[id];
 
-      document.getElementById('crumbFolder').textContent = note.folder;
-      document.getElementById('crumbFile').textContent = note.fileName || `${note.id.split('/').pop()}.md`;
+      // Reset raw markdown mode when switching articles
+      isRawMd = false;
+      const rawBox = document.getElementById('rawMdBox');
+      const bodyEl = document.getElementById('noteBody');
+      if (rawBox) rawBox.style.display = 'none';
+      if (bodyEl) bodyEl.style.display = 'block';
+      const rawLabel = document.getElementById('rawToggleLabel');
+      if (rawLabel) rawLabel.textContent = '</> Raw .md';
+
+      document.getElementById('crumbFolder').textContent = formatFolderLabel(note.folder);
+      document.getElementById('crumbFile').textContent = note.title;
       document.getElementById('noteTitle').textContent = note.title;
 
-      const stageLabels = { seedling: '🌱 Seedling', budding: '🌿 Budding', evergreen: '🌳 Evergreen' };
-      document.getElementById('noteStageBadge').textContent = stageLabels[note.stage] || note.stage;
+      const stageNames = { seedling: 'Seedling', budding: 'Budding', evergreen: 'Evergreen' };
+      const stageBadge = document.getElementById('noteStageBadge');
+      const stageDot = document.createElement('i');
+      stageDot.className = `stage-dot ${note.stage || 'budding'}`;
+      stageBadge.replaceChildren(stageDot, document.createTextNode(stageNames[note.stage] || note.stage));
+
       document.getElementById('noteConfidenceBadge').textContent = `Certainty: ${note.confidence}`;
-      const wordCount = (note.content.match(/\b\w+\b/g) || []).length;
-      const readMinutes = Math.max(1, Math.round(wordCount / 210));
+      const readMinutes = getReadMinutes(note.content);
       document.getElementById('noteTendedBadge').textContent = `${readMinutes} min read · Tended ${note.lastTended}`;
 
       const tagsHost = document.getElementById('noteTags');
@@ -1161,15 +1438,15 @@ const jsArg = v => esc(JSON.stringify(String(v)));
         btn.type = 'button';
         btn.className = 'note-tag-btn';
         btn.textContent = `#${t}`;
-        btn.title = `Filter notes tagged #${t}`;
+        btn.title = `Browse notes tagged #${t}`;
         btn.addEventListener('click', () => filterByTag(t));
         return btn;
       }));
 
-      document.getElementById('noteBody').innerHTML = renderMarkdown(note.content);
-      setupImageLightbox(document.getElementById('noteBody'));
-      
-      // Build raw markdown output cleanly without unescaped fence collisions
+      bodyEl.innerHTML = renderMarkdown(note.content);
+      setupImageLightbox(bodyEl);
+      renderArticleToc();
+
       const rawText = "---\n" +
         "title: " + note.title + "\n" +
         "folder: " + note.folder + "\n" +
@@ -1179,63 +1456,108 @@ const jsArg = v => esc(JSON.stringify(String(v)));
         "publish: true\n" +
         "---\n\n" +
         note.content;
+      if (rawBox) rawBox.textContent = rawText;
 
-      document.getElementById('rawMdBox').textContent = rawText;
+      const makeRailLink = targetNote => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'garden-rail-link-btn';
+        const titleEl = document.createElement('span');
+        titleEl.className = 'garden-rail-link-title';
+        titleEl.textContent = targetNote.title;
+        const metaEl = document.createElement('span');
+        metaEl.className = 'garden-rail-link-meta';
+        metaEl.textContent = `${formatFolderLabel(targetNote.folder)} · ${stageNames[targetNote.stage] || targetNote.stage}`;
+        btn.append(titleEl, metaEl);
+        btn.addEventListener('click', () => loadGardenNote(targetNote.id));
+        return btn;
+      };
 
       // Backlinks
       const backlinks = Object.values(vault).filter(n => n.id !== id && getOutgoingNoteIds(n.content).includes(id));
       document.getElementById('backlinksBadge').textContent = backlinks.length;
       const backlinksHost = document.getElementById('backlinksContainer');
       if (backlinks.length) {
-        backlinksHost.replaceChildren(...backlinks.map(b => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'link-card-btn';
-          const titleEl = document.createElement('span');
-          titleEl.style.cssText = 'display:block; font-size:12px; font-weight:600; font-family:var(--font-serif);';
-          titleEl.textContent = b.title;
-          const metaEl = document.createElement('span');
-          metaEl.style.cssText = 'display:block; font-size:10px; color:var(--text-muted); font-family:var(--font-mono); margin-top:2px;';
-          metaEl.textContent = `${formatFolderLabel(b.folder)} · ${b.stage}`;
-          btn.append(titleEl, metaEl);
-          btn.addEventListener('click', () => loadGardenNote(b.id));
-          return btn;
-        }));
+        backlinksHost.replaceChildren(...backlinks.map(makeRailLink));
       } else {
-        backlinksHost.innerHTML = '<div style="font-size:11px; color:var(--text-muted); font-style:italic;">No incoming backlinks.</div>';
+        backlinksHost.innerHTML = '<div class="garden-rail-empty">No incoming backlinks yet.</div>';
       }
 
-      // Outgoing
-      const outgoing = getOutgoingNoteIds(note.content);
-      document.getElementById('outgoingBadge').textContent = outgoing.length;
+      // Outgoing links
+      const outgoingIds = getOutgoingNoteIds(note.content);
+      document.getElementById('outgoingBadge').textContent = outgoingIds.length;
       const outgoingHost = document.getElementById('outgoingContainer');
-      if (outgoing.length) {
-        outgoingHost.replaceChildren(...outgoing.map(o => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'outgoing-link-btn';
-          btn.textContent = `→ ${vault[o].title}`;
-          btn.addEventListener('click', () => loadGardenNote(o));
-          return btn;
-        }));
+      if (outgoingIds.length) {
+        outgoingHost.replaceChildren(...outgoingIds.map(o => makeRailLink(vault[o])));
       } else {
-        outgoingHost.innerHTML = '<div style="font-size:11px; color:var(--text-muted); font-style:italic;">No outgoing links.</div>';
+        outgoingHost.innerHTML = '<div class="garden-rail-empty">No outgoing links yet.</div>';
+      }
+
+      // End-of-article connected notes (especially helpful on mobile & focus reading)
+      const connectedMap = new Map();
+      backlinks.forEach(n => connectedMap.set(n.id, n));
+      outgoingIds.forEach(o => { if (vault[o]) connectedMap.set(o, vault[o]); });
+      const connectedWrap = document.getElementById('gardenFooterConnected');
+      const connectedChips = document.getElementById('gardenFooterConnectedChips');
+      if (connectedWrap && connectedChips) {
+        if (connectedMap.size) {
+          connectedWrap.hidden = false;
+          connectedChips.replaceChildren(...[...connectedMap.values()].map(c => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'garden-connected-chip';
+            const dot = document.createElement('i');
+            dot.className = `stage-dot ${c.stage || 'budding'}`;
+            chip.append(dot, document.createTextNode(c.title));
+            chip.addEventListener('click', () => loadGardenNote(c.id));
+            return chip;
+          }));
+        } else {
+          connectedWrap.hidden = true;
+          connectedChips.replaceChildren();
+        }
+      }
+
+      // Previous / Next continuity cards
+      const prevNextHost = document.getElementById('gardenPrevNext');
+      if (prevNextHost) {
+        const ordered = getSortedGardenNotes();
+        const idx = ordered.findIndex(n => n.id === id);
+        const prev = idx > 0 ? ordered[idx - 1] : null;
+        const next = idx >= 0 && idx < ordered.length - 1 ? ordered[idx + 1] : null;
+        const navCards = [];
+        const makeNavCard = (dirLabel, target, isNext) => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'garden-nav-card' + (isNext ? ' is-next' : '');
+          const dir = document.createElement('span');
+          dir.className = 'garden-nav-dir';
+          dir.textContent = dirLabel;
+          const title = document.createElement('span');
+          title.className = 'garden-nav-title';
+          title.textContent = target.title;
+          card.append(dir, title);
+          card.addEventListener('click', () => loadGardenNote(target.id));
+          return card;
+        };
+        if (prev) navCards.push(makeNavCard('← Previous note', prev, false));
+        else if (next) navCards.push(document.createElement('div'));
+        if (next) navCards.push(makeNavCard('Next note →', next, true));
+        prevNextHost.replaceChildren(...navCards);
       }
 
       setupHoverTooltips();
-      renderSidebarNotes();
-      drawGraph();
+      requestAnimationFrame(initGraph);
       renderGraphNavigation();
-      if (document.getElementById('mobileDrawerGraphView').style.display === 'block') initMobileGraph();
-      if (document.getElementById('view-garden').classList.contains('active')) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      if (document.getElementById('view-garden')?.classList.contains('active')) {
         document.title = `${note.title} | Dheeraj Karki`;
         if (updateUrl) writePageUrl('garden');
       }
     }
 
-    // 6. SIDEBAR LIST
-    // Shared Obsidian-like explorer used by public Garden and private Knowledge.
-    // All labels are created as text nodes, never interpolated into HTML.
+    // 6. GARDEN INDEX & EXPLORER HELPER
+    // Shared Obsidian-like explorer row used by private Knowledge view.
     function gardenExplorerRow({label, depth, folder=false, open=false, selected=false, meta='', onClick}) {
       const row=document.createElement('button');row.type='button';row.className='garden-explorer-row'+(folder?' is-folder':' is-note');
       row.style.setProperty('--depth',String(Math.min(depth,16)));row.setAttribute('aria-label',label);
@@ -1245,61 +1567,142 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       const icon=document.createElement('span');icon.className='garden-explorer-icon';icon.setAttribute('aria-hidden','true');icon.textContent=folder?(open?'▱':'▱'):'·';
       const body=document.createElement('span');body.className='garden-explorer-name';body.textContent=label;
       row.append(twist,icon,body);
-      // Keep the tree quiet: note stage is available in the article header, not repeated in every row.
       row.addEventListener('click',onClick);return row;
     }
-    const publicExplorerExpanded=new Set();
-    const publicExplorerCollapsed=new Set();
+
+    function setGardenTopic(topic) {
+      gardenTopicFilter = topic || 'all';
+      renderGardenIndex();
+    }
+
+    function clearGardenTagFilter() {
+      gardenTagFilter = '';
+      renderGardenIndex();
+    }
+
+    function renderGardenIndex() {
+      const grid = document.getElementById('gardenIndexGrid');
+      const topicsHost = document.getElementById('gardenIndexTopics');
+      const kicker = document.getElementById('gardenIndexKicker');
+      const countLabel = document.getElementById('noteCountLabel');
+      const tagChip = document.getElementById('gardenActiveTagChip');
+      if (!grid) return;
+
+      const all = getSortedGardenNotes();
+      if (kicker) kicker.textContent = `DIGITAL GARDEN · ${all.length} PUBLIC ${all.length === 1 ? 'NOTE' : 'NOTES'}`;
+
+      // Topic pills auto-generated from folders
+      const folderCounts = new Map();
+      for (const n of all) folderCounts.set(n.folder, (folderCounts.get(n.folder) || 0) + 1);
+      if (gardenTopicFilter !== 'all' && !folderCounts.has(gardenTopicFilter)) gardenTopicFilter = 'all';
+
+      if (topicsHost) {
+        const pills = [{ id: 'all', label: 'All topics', count: all.length }]
+          .concat([...folderCounts.keys()].sort().map(f => ({ id: f, label: formatFolderLabel(f), count: folderCounts.get(f) })));
+        topicsHost.replaceChildren(...pills.map(p => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `home-topic-pill${gardenTopicFilter === p.id ? ' active' : ''}`;
+          btn.setAttribute('aria-pressed', String(gardenTopicFilter === p.id));
+          btn.onclick = () => setGardenTopic(p.id);
+          const countEl = document.createElement('span');
+          countEl.className = 'home-topic-count';
+          countEl.textContent = String(p.count);
+          btn.append(document.createTextNode(`${p.label} `), countEl);
+          return btn;
+        }));
+      }
+
+      if (tagChip) {
+        if (gardenTagFilter) {
+          tagChip.hidden = false;
+          tagChip.textContent = `#${gardenTagFilter} ×`;
+          tagChip.title = `Clear #${gardenTagFilter} filter`;
+        } else {
+          tagChip.hidden = true;
+        }
+      }
+
+      const query = (document.getElementById('sidebarSearch')?.value || '').trim().toLocaleLowerCase();
+      const filtered = all.filter(n =>
+        (gardenTopicFilter === 'all' || n.folder === gardenTopicFilter) &&
+        (currentStageFilter === 'all' || n.stage === currentStageFilter) &&
+        (!gardenTagFilter || n.tags.some(t => t.toLocaleLowerCase() === gardenTagFilter.toLocaleLowerCase())) &&
+        (!query || n.title.toLocaleLowerCase().includes(query) || n.summary.toLocaleLowerCase().includes(query) || n.tags.some(t => t.toLocaleLowerCase().includes(query)) || n.folder.toLocaleLowerCase().includes(query))
+      );
+
+      if (countLabel) countLabel.textContent = `Showing ${filtered.length} of ${all.length} ${all.length === 1 ? 'note' : 'notes'}`;
+
+      if (!filtered.length) {
+        grid.innerHTML = '<div class="garden-index-empty">No notes match the current filters. Try clearing your search or stage filter.</div>';
+        return;
+      }
+
+      const stageNames = { seedling: 'Seedling', budding: 'Budding', evergreen: 'Evergreen' };
+      grid.replaceChildren(...filtered.map(note => {
+        const card = document.createElement('a');
+        card.className = 'garden-index-card';
+        card.href = `?note=${encodeURIComponent(note.id)}`;
+        card.addEventListener('click', e => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+          e.preventDefault();
+          loadGardenNote(note.id);
+        });
+
+        const metaRow = document.createElement('div');
+        metaRow.className = 'garden-card-meta';
+        const topicSpan = document.createElement('span');
+        topicSpan.className = 'garden-card-topic';
+        const dot = document.createElement('i');
+        dot.className = `stage-dot ${note.stage || 'budding'}`;
+        topicSpan.append(dot, document.createTextNode(`${formatFolderLabel(note.folder)} · ${stageNames[note.stage] || note.stage}`));
+        const timeSpan = document.createElement('span');
+        timeSpan.textContent = `${getReadMinutes(note.content)} min${note.lastTended ? ` · ${note.lastTended}` : ''}`;
+        metaRow.append(topicSpan, timeSpan);
+
+        const h3 = document.createElement('h3');
+        h3.textContent = note.title;
+        const p = document.createElement('p');
+        p.textContent = note.summary;
+
+        const foot = document.createElement('div');
+        foot.className = 'garden-card-foot';
+        const tagsWrap = document.createElement('div');
+        tagsWrap.className = 'garden-card-tags';
+        note.tags.slice(0, 3).forEach(t => {
+          const span = document.createElement('span');
+          span.className = 'garden-card-tag';
+          span.textContent = `#${t}`;
+          tagsWrap.append(span);
+        });
+        const cta = document.createElement('span');
+        cta.className = 'garden-card-cta';
+        cta.innerHTML = 'Read note <span aria-hidden="true">↗</span>';
+        foot.append(tagsWrap, cta);
+
+        card.append(metaRow, h3, p, foot);
+        return card;
+      }));
+    }
+
     function renderSidebarNotes() {
-      const query=(document.getElementById('sidebarSearch')?.value||'').trim().toLocaleLowerCase();
-      const container=document.getElementById('sidebarNotesContainer');
-      const filtered=Object.values(vault).filter(n=>(currentStageFilter==='all'||n.stage===currentStageFilter) &&
-        (!query||n.title.toLocaleLowerCase().includes(query)||n.tags.some(t=>t.toLocaleLowerCase().includes(query))||n.folder.toLocaleLowerCase().includes(query)));
-      document.getElementById('noteCountLabel').textContent=`${filtered.length} ${filtered.length===1?'note':'notes'}`;
-      container.replaceChildren();
-      if(!filtered.length){const msg=document.createElement('p');msg.className='garden-note-empty';msg.textContent='No matching notes.';container.append(msg);return;}
-      const groups=new Map();
-      for(const note of [...filtered].sort((x,y)=>x.folder.localeCompare(y.folder)||x.title.localeCompare(y.title))){
-        const key=note.folder||'general';
-        if(!groups.has(key))groups.set(key,[]);
-        groups.get(key).push(note);
-      }
-      const showHeaders=groups.size>1;
-      for(const [folder,notes] of groups){
-        if(showHeaders){
-          const head=document.createElement('div');
-          head.className='garden-folder-heading';
-          head.textContent=formatFolderLabel(folder);
-          container.append(head);
-        }
-        for(const note of notes){
-          const item=document.createElement('button');item.type='button';item.className='garden-note-item'+(note.id===activeNoteId?' is-active':'');
-          if(note.id===activeNoteId)item.setAttribute('aria-current','true');
-          const title=document.createElement('span');title.className='garden-note-title';title.textContent=note.title;
-          const meta=document.createElement('span');meta.className='garden-note-meta';meta.textContent=note.stage;
-          item.append(title,meta);item.addEventListener('click',()=>loadGardenNote(note.id));container.append(item);
-        }
-      }
+      renderGardenIndex();
     }
 
     function filterByTag(tag) {
-      const input = document.getElementById('sidebarSearch');
-      if (input) {
-        input.value = tag;
-        if (document.getElementById('view-garden')?.classList.contains('reading-focus')) setGardenReadingFocus(false);
-        renderSidebarNotes();
-        input.focus();
-      }
+      gardenTagFilter = tag;
+      gardenTopicFilter = 'all';
+      currentStageFilter = 'all';
+      document.querySelectorAll('#f-all, #f-seedling, #f-budding, #f-evergreen').forEach(b => b.classList.remove('active'));
+      document.getElementById('f-all')?.classList.add('active');
+      showGardenIndex(true);
     }
 
     function filterStage(st) {
       currentStageFilter = st;
-      document.querySelectorAll('#f-seedling, #f-budding, #f-evergreen, #mf-all, #mf-seedling, #mf-budding, #mf-evergreen').forEach(b => b.style.borderColor = 'var(--border)');
-      const activeDesktop = st !== 'all' ? document.getElementById(`f-${st}`) : null;
-      if (activeDesktop) activeDesktop.style.borderColor = 'var(--accent)';
-      const activeMobile = document.getElementById(`mf-${st}`);
-      if (activeMobile) activeMobile.style.borderColor = 'var(--accent)';
-      renderSidebarNotes();
+      document.querySelectorAll('#f-all, #f-seedling, #f-budding, #f-evergreen').forEach(b => b.classList.remove('active'));
+      document.getElementById(`f-${st}`)?.classList.add('active');
+      renderGardenIndex();
       renderMobileNotesList();
     }
 
@@ -1572,7 +1975,7 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       if(!wasSingle||graphPointerMoved||e.type==='pointercancel')return;
       const world=graphToWorld(p.x,p.y);
       const node=graphNodes.find(n=>Math.hypot(n.x-world.x,n.y-world.y)<15/graphCamera.scale);
-      if(node){loadGardenNote(node.id);drawGraph();}
+      if(node){if(graphExpanded)closeGardenGraph();loadGardenNote(node.id);drawGraph();}
     }
     graphCanvas.addEventListener('pointerup',endGraphPointer);
     graphCanvas.addEventListener('pointercancel',endGraphPointer);
