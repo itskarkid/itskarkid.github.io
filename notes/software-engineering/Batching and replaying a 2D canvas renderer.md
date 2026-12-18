@@ -2,7 +2,7 @@
 type: article
 title: Batching and replaying a 2D canvas renderer
 folder: software-engineering
-stage: budding
+stage: evergreen
 confidence: practical
 created: 2025-04-15
 lastTended: 2025-05-15
