@@ -357,20 +357,35 @@ const jsArg = v => esc(JSON.stringify(String(v)));
 
     let nowMarkdownSource = '';
 
-    function writePageUrl(viewName) {
+    function writePageUrl(viewName, { replace = false } = {}) {
       const url = new URL(window.location.href);
-      url.searchParams.delete('note');
-      url.searchParams.delete('view');
+      ['note', 'view', 'topic', 'stage', 'tag', 'q'].forEach(k => url.searchParams.delete(k));
       url.hash = '';
-      if (viewName === 'garden' && gardenMode === 'reader' && activeNoteId) url.searchParams.set('note', activeNoteId);
-      else if (viewName !== 'home') url.searchParams.set('view', viewName);
-      if (url.href !== window.location.href) window.history.pushState(null, '', url.href);
+      if (viewName === 'garden' && gardenMode === 'reader' && activeNoteId) {
+        url.searchParams.set('note', activeNoteId);
+      } else if (viewName === 'garden') {
+        url.searchParams.set('view', 'garden');
+        if (gardenTopicFilter && gardenTopicFilter !== 'all') url.searchParams.set('topic', gardenTopicFilter);
+        if (currentStageFilter && currentStageFilter !== 'all') url.searchParams.set('stage', currentStageFilter);
+        if (gardenTagFilter) url.searchParams.set('tag', gardenTagFilter);
+        const q = (document.getElementById('sidebarSearch')?.value || '').trim();
+        if (q) url.searchParams.set('q', q);
+      } else if (viewName !== 'home') {
+        url.searchParams.set('view', viewName);
+      }
+      if (url.href !== window.location.href) {
+        window.history[replace ? 'replaceState' : 'pushState'](null, '', url.href);
+      }
     }
 
     function restorePageFromUrl() {
       if (!gardenNotesReady) return;
       const url = new URL(window.location.href);
       const noteId = url.searchParams.get('note');
+      const topicParam = (url.searchParams.get('topic') || '').trim().toLowerCase();
+      const stageParam = (url.searchParams.get('stage') || '').trim().toLowerCase();
+      const tagParam = (url.searchParams.get('tag') || '').trim().replace(/^#/, '');
+      const qParam = (url.searchParams.get('q') || '').trim();
       let viewName = url.searchParams.get('view');
       let mode = 'index';
       if (noteId) {
@@ -384,6 +399,16 @@ const jsArg = v => esc(JSON.stringify(String(v)));
           window.history.replaceState(null, '', url.href);
           viewName = 'home';
         }
+      } else if (viewName === 'garden' || topicParam || stageParam || tagParam || qParam) {
+        viewName = 'garden';
+        mode = 'index';
+        gardenTopicFilter = topicParam || 'all';
+        currentStageFilter = ['seedling', 'budding', 'evergreen'].includes(stageParam) ? stageParam : 'all';
+        gardenTagFilter = tagParam;
+        const searchEl = document.getElementById('sidebarSearch');
+        if (searchEl) searchEl.value = qParam;
+        document.querySelectorAll('#f-all, #f-seedling, #f-budding, #f-evergreen').forEach(b => b.classList.remove('active'));
+        document.getElementById(`f-${currentStageFilter}`)?.classList.add('active');
       }
       switchView(['garden', 'now', 'about'].includes(viewName) ? viewName : 'home', false, { mode });
     }
@@ -1570,14 +1595,22 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       row.addEventListener('click',onClick);return row;
     }
 
+    function syncGardenFilterUrl() {
+      if (gardenMode === 'index' && document.getElementById('view-garden')?.classList.contains('active')) {
+        writePageUrl('garden', { replace: true });
+      }
+    }
+
     function setGardenTopic(topic) {
       gardenTopicFilter = topic || 'all';
       renderGardenIndex();
+      syncGardenFilterUrl();
     }
 
     function clearGardenTagFilter() {
       gardenTagFilter = '';
       renderGardenIndex();
+      syncGardenFilterUrl();
     }
 
     function renderGardenIndex() {
@@ -1704,6 +1737,7 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       document.getElementById(`f-${st}`)?.classList.add('active');
       renderGardenIndex();
       renderMobileNotesList();
+      syncGardenFilterUrl();
     }
 
     function toggleRawView() {

@@ -790,7 +790,7 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
       <div class="garden-index-controls">
         <div class="garden-index-row">
           <div class="garden-filter-group" id="gardenIndexTopics" role="group" aria-label="Filter notes by topic"></div>
-          <input type="search" id="sidebarSearch" class="garden-index-search" placeholder="Filter by title, tag or topic..." oninput="renderGardenIndex()" aria-label="Filter published Garden notes">
+          <input type="search" id="sidebarSearch" class="garden-index-search" placeholder="Filter by title, tag or topic..." oninput="renderGardenIndex(); syncGardenFilterUrl();" aria-label="Filter published Garden notes">
         </div>
         <div class="garden-index-row">
           <div class="garden-filter-group" role="group" aria-label="Filter notes by growth stage">
