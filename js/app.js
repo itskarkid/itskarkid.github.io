@@ -997,7 +997,7 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       return DOMPurify.sanitize(marked.parseInline(text));
     }
 
-    const mathExtension = markedKatex({ throwOnError: false, trust: false });
+    const mathExtension = markedKatex({ throwOnError: false, trust: false, nonStandard: true });
     const blockMath = mathExtension.extensions.find(extension => extension.name === 'blockKatex');
     blockMath.start = source => {
       const match = /(?:^|\n)[ \t]{0,3}\$\$(?!\$)/.exec(source);
@@ -1151,7 +1151,9 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       const stageLabels = { seedling: '🌱 Seedling', budding: '🌿 Budding', evergreen: '🌳 Evergreen' };
       document.getElementById('noteStageBadge').textContent = stageLabels[note.stage] || note.stage;
       document.getElementById('noteConfidenceBadge').textContent = `Certainty: ${note.confidence}`;
-      document.getElementById('noteTendedBadge').textContent = `Tended ${note.lastTended}`;
+      const wordCount = (note.content.match(/\b\w+\b/g) || []).length;
+      const readMinutes = Math.max(1, Math.round(wordCount / 210));
+      document.getElementById('noteTendedBadge').textContent = `${readMinutes} min read · Tended ${note.lastTended}`;
 
       const tagsHost = document.getElementById('noteTags');
       tagsHost.replaceChildren(...note.tags.map(t => {
@@ -1359,6 +1361,7 @@ const jsArg = v => esc(JSON.stringify(String(v)));
     let graphExpanded = false;
     let graphPreviousFocus = null;
     let graphNodes = [];
+    let graphHoverId = null;
     const graphCamera = { scale: 1, x: 0, y: 0 };
     let graphFitScale = 1;
     const graphPointers = new Map();
@@ -1450,7 +1453,7 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       // Stable model coordinates across sidebar and expanded view; never invent an edge.
       graphNodes = keys.map((key, i) => {
         const a = i * Math.PI * (3 - Math.sqrt(5));
-        const radius = keys.length <= 2 ? 115 : 55 * Math.sqrt(i);
+        const radius = keys.length <= 2 ? 115 : (keys.length <= 7 ? 68 * Math.sqrt(i + 0.5) : 55 * Math.sqrt(i));
         return { id:key, x:Math.cos(a)*radius, y:Math.sin(a)*radius, stage:vault[key].stage };
       });
       if (!graphExpanded) {
@@ -1494,18 +1497,42 @@ const jsArg = v => esc(JSON.stringify(String(v)));
           ctx.lineWidth = (connected ? 2 : 1.3) / graphCamera.scale; ctx.stroke();
         });
       });
+      const connectedToActive = new Set();
+      if (activeNoteId && vault[activeNoteId]) {
+        getOutgoingNoteIds(vault[activeNoteId].content).forEach(t => connectedToActive.add(t));
+        Object.keys(vault).forEach(s => {
+          if (getOutgoingNoteIds(vault[s].content).includes(activeNoteId)) connectedToActive.add(s);
+        });
+      }
       graphNodes.forEach(n => {
         const current = n.id === activeNoteId;
-        const radius = (current ? 9 : 6) / graphCamera.scale;
+        const hovered = n.id === graphHoverId;
+        const neighbor = connectedToActive.has(n.id);
+        const radius = ((current || hovered) ? 8.5 : (neighbor ? 6.5 : 5.5)) / graphCamera.scale;
         ctx.beginPath(); ctx.arc(n.x, n.y, radius, 0, Math.PI*2);
-        ctx.fillStyle = palette[n.stage] || palette.border; ctx.fill();
-        if (current) { ctx.strokeStyle = palette.accent; ctx.lineWidth = 2.8 / graphCamera.scale; ctx.stroke(); }
-        ctx.font = `${(graphExpanded ? 12 : 10) / graphCamera.scale}px "JetBrains Mono", monospace`;
-        ctx.fillStyle = current ? palette.accent : palette.muted;
+        ctx.fillStyle = palette[n.stage] || palette.border;
+        ctx.globalAlpha = (graphExpanded || current || hovered || neighbor || !activeNoteId) ? 1 : 0.65;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        if (current || hovered) { ctx.strokeStyle = palette.accent; ctx.lineWidth = 2.6 / graphCamera.scale; ctx.stroke(); }
+        const showLabel = graphExpanded || current || hovered;
+        if (!showLabel) return;
+        ctx.font = `${(graphExpanded ? 12 : 10.5) / graphCamera.scale}px "JetBrains Mono", monospace`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'top';
         const title = vault[n.id].title;
-        const maxChars = graphExpanded ? 55 : 20;
-        ctx.fillText(title.length > maxChars ? title.slice(0,maxChars-1)+'…' : title, n.x, n.y+15/graphCamera.scale);
+        const maxChars = graphExpanded ? 55 : 26;
+        const text = title.length > maxChars ? title.slice(0,maxChars-1)+'…' : title;
+        const ty = n.y + 13 / graphCamera.scale;
+        const pad = 10 / graphCamera.scale;
+        const halfText = ctx.measureText(text).width / 2;
+        const minWorldX = (0 - graphCamera.x) / graphCamera.scale + halfText + pad;
+        const maxWorldX = (w - graphCamera.x) / graphCamera.scale - halfText - pad;
+        const tx = graphExpanded ? n.x : Math.min(maxWorldX, Math.max(minWorldX, n.x));
+        ctx.lineWidth = 3.5 / graphCamera.scale;
+        ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#181d1a';
+        ctx.strokeText(text, tx, ty);
+        ctx.fillStyle = (current || hovered) ? palette.accent : palette.muted;
+        ctx.fillText(text, tx, ty);
       });
       ctx.restore();
     }
@@ -1549,6 +1576,17 @@ const jsArg = v => esc(JSON.stringify(String(v)));
     }
     graphCanvas.addEventListener('pointerup',endGraphPointer);
     graphCanvas.addEventListener('pointercancel',endGraphPointer);
+    graphCanvas.addEventListener('mousemove', e => {
+      if (graphExpanded) return;
+      const p = graphRelativePoint(e), world = graphToWorld(p.x, p.y);
+      const hit = graphNodes.find(n => Math.hypot(n.x - world.x, n.y - world.y) < 16 / graphCamera.scale);
+      const nextId = hit ? hit.id : null;
+      graphCanvas.style.cursor = nextId ? 'pointer' : 'default';
+      if (nextId !== graphHoverId) { graphHoverId = nextId; drawGraph(); }
+    });
+    graphCanvas.addEventListener('mouseleave', () => {
+      if (graphHoverId !== null) { graphHoverId = null; drawGraph(); }
+    });
     graphCanvas.addEventListener('click',e=>{
       if(graphExpanded)return;const p=graphRelativePoint(e),world=graphToWorld(p.x,p.y);
       const n=graphNodes.find(n=>Math.hypot(n.x-world.x,n.y-world.y)<16/graphCamera.scale);
