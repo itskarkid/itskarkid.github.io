@@ -1462,3 +1462,63 @@ button.kr-context-link:hover{background:var(--accent-soft);color:var(--accent)}
   .about-prose { font-size: 15px; line-height: 1.85; }
   .about-prose p:first-child { font-size: 16px; }
 }
+
+
+/* Home portfolio landing — concise evidence-first redesign, 18 Dec 2026. */
+#view-home.home-wrapper { max-width: 1060px; gap: 0; }
+#view-home .bio-hero-container { margin-bottom: 28px; }
+#view-home .bio-hero-container .hero-desc { margin-bottom: 16px; }
+#view-home .home-introduction p { margin: 0 0 9px; }
+.home-primary-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin: 16px 0 3px; }
+.home-primary-actions .btn-action { min-height: 40px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 15px; font: 600 12px var(--font-sans); text-decoration: none; }
+.home-main-action { justify-content: center; }
+.home-section-kicker { color: var(--accent); font: 600 10px/1.5 var(--font-mono); text-transform: uppercase; letter-spacing: .11em; margin: 0 0 10px; }
+.home-direction { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); padding: clamp(23px, 3.5vw, 38px); margin: 0 0 54px; }
+.home-direction h2 { max-width: 23ch; color: var(--text); font: 600 clamp(25px, 3.6vw, 37px)/1.24 var(--font-sans); letter-spacing: -.027em; margin: 0 0 14px; }
+.home-direction > p:not(.home-section-kicker) { font: 14px/1.75 var(--font-sans); color: var(--text-muted); max-width: 72ch; margin: 0; }
+.home-interest-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 21px; }
+.home-interest-tags span { font: 600 11px/1.5 var(--font-sans); border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 30px; padding: 5px 11px; }
+.home-portfolio-section, .home-writing-section { margin-bottom: 53px; scroll-margin-top: 88px; }
+.home-section-head { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 19px; }
+.home-section-head h2 { font: 600 clamp(22px, 2.5vw, 28px)/1.25 var(--font-sans); letter-spacing: -.025em; color: var(--text); margin: 0 0 7px; }
+.home-section-head p:not(.home-section-kicker) { color: var(--text-muted); font: 13px/1.7 var(--font-sans); margin: 0; }
+.home-work-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
+.home-work-card { min-width: 0; display: flex; align-items: flex-start; flex-direction: column; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 25px; }
+.home-work-tag { color: var(--accent); font: 600 10px/1.6 var(--font-mono); letter-spacing: .015em; margin: 0 0 17px; }
+.home-work-symbol { display: grid; place-items: center; width: 51px; height: 51px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); color: var(--accent); margin: 0 0 18px; }
+.home-work-symbol svg { width: 31px; height: 31px; }
+.home-work-card h3, .home-writing-card h3 { font: 600 19px/1.36 var(--font-sans); letter-spacing: -.02em; color: var(--text); margin: 0 0 9px; }
+.home-work-card p, .home-writing-card p { font: 13px/1.78 var(--font-sans); color: var(--text-muted); margin: 0 0 22px; }
+.home-work-foot { font: 10px/1.5 var(--font-mono); color: var(--text-muted); margin-top: auto; }
+.home-engineering-strip { display: flex; align-items: center; justify-content: space-between; gap: 26px; margin-top: 16px; padding: 19px 22px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); }
+.home-engineering-strip h3 { font: 600 16px/1.4 var(--font-sans); color: var(--text); margin: 0 0 5px; }
+.home-engineering-strip p:not(.home-section-kicker) { font: 12px/1.65 var(--font-sans); color: var(--text-muted); max-width: 70ch; margin: 0; }
+.home-text-link { border: 0; background: transparent; color: var(--accent); padding: 6px 0; font: 600 12px/1.5 var(--font-sans); cursor: pointer; white-space: nowrap; text-decoration: none; }
+.home-text-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.home-writing-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
+.home-writing-card { display: flex; align-items: flex-start; flex-direction: column; min-width: 0; border: 1px solid var(--border); border-radius: 12px; padding: 24px; background: var(--card); text-decoration: none; color: inherit; transition: border-color .16s ease, transform .16s ease, box-shadow .16s ease; }
+.home-writing-card:hover { border-color: var(--accent); box-shadow: 0 7px 24px -22px var(--text); transform: translateY(-2px); }
+.home-writing-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.home-writing-topic { color: var(--accent); font: 600 10px/1.6 var(--font-mono); margin-bottom: 12px; }
+.home-writing-card h3 { font-size: 18px; }
+.home-writing-card p { margin-bottom: 19px; }
+.home-writing-read { margin-top: auto; color: var(--accent); font: 600 12px/1.5 var(--font-sans); }
+.home-now-link { display: flex; align-items: center; justify-content: space-between; gap: 20px; border-top: 1px solid var(--border); padding: 25px 0 0; }
+.home-now-link p:not(.home-section-kicker) { font: 12px/1.7 var(--font-sans); color: var(--text-muted); margin: 0; }
+.home-now-link .btn-action { display: inline-flex; align-items: center; gap: 8px; padding: 9px 15px; white-space: nowrap; font-weight: 600; }
+@media (max-width: 720px) {
+  .home-work-grid, .home-writing-grid { grid-template-columns: minmax(0, 1fr); }
+  .home-section-head, .home-engineering-strip, .home-now-link { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .home-direction { margin-bottom: 39px; }
+  .home-portfolio-section, .home-writing-section { margin-bottom: 37px; }
+  .home-work-card, .home-writing-card { padding: 21px; }
+  .home-text-link { white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) { .home-writing-card { transition: none; } .home-writing-card:hover { transform: none; } }
+/* Avoid an unrelated Garden toolbar flashing over Home before JavaScript initialises. */
+#mobileGardenBar { display: none; }
+@media (max-width: 700px) {
+  .teddy-speech-bubble-hint { display: none !important; }
+  .teddy-companion-btn { width: 54px; height: 54px; }
+  .teddy-companion-btn > svg { width: 46px; height: 46px; }
+}

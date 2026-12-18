@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://apis.google.com https://accounts.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com; frame-src https://accounts.google.com https://content.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Dheeraj Karki (@itskarkid) — Software to Robotics & Digital Garden</title>
-  <meta name="description" content="Dheeraj Karki's Digital Garden: MSc Robotics studies at the University of Bristol, connected public notes, and reflections on autonomous systems and trustworthy AI.">
+  <meta name="description" content="Dheeraj Karki — MSc Robotics at the University of Bristol, with a background in C++ CAD software and interests in multi-agent autonomy. Explore robotics experiments and public writing.">
 
   <!-- Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -407,67 +407,104 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
         <p style="font-family:var(--font-mono); font-size:12px; color:var(--text-muted);" id="homeRole">
           Software engineer · Exploring robotics research
         </p>
-        <!-- Home introduces the research direction; the full story lives on About. -->
-        <div id="bioTextContainer" class="hero-desc">Loading introduction…</div>
-
-    <div style="display:flex; gap:10px; margin-bottom: 24px; flex-wrap:wrap;">
-      <button onclick="switchView('garden')" class="btn-action lrg-primary" style="padding:8px 16px; font-weight:600;">
-        Explore the Garden &rarr;
-      </button>
-      <button onclick="switchView('about')" class="btn-action" style="padding:8px 16px;">
-        Read my story
-      </button>
-      <a href="cv_dheeraj_karki.pdf" id="homeCvBtn" download="cv_dheeraj_karki.pdf" class="btn-action" style="padding:8px 16px; display:inline-flex; align-items:center; gap:6px; text-decoration:none;">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-          <polyline points="14 2 14 8 20 8"></polyline>
-          <line x1="12" y1="18" x2="12" y2="12"></line>
-          <line x1="9" y1="15" x2="12" y2="18"></line>
-          <line x1="15" y1="15" x2="12" y2="18"></line>
-        </svg>
-        <span>Download CV</span>
-      </a>
-      <button onclick="switchView('now')" class="btn-action" style="padding:8px 16px;">
-        Read /now
-      </button>
-      <button onclick="toggleTeddyChat()" class="btn-action highlight" style="padding:8px 16px;">
-        <span>🧸 Chat with Barnaby</span>
-      </button>
-    </div>
-      </div>
-    </div>
-
-    <!-- NOW DISPATCH SNAPSHOT -->
-    <div class="now-card">
-      <div class="now-card-header">
-        <span style="font-weight:600; color:var(--text);">&#9679; CURRENT LEARNING &middot; MSc ROBOTICS</span>
-        <span>Bristol Robotics Laboratory (BRL)</span>
-      </div>
-      <div class="now-card-grid" id="homeNowGrid">
-        <div class="now-subitem">
-          <div class="now-subitem-title">Robot raster scanning</div>
-          <p>Investigating movement, reflectance sensing and scanning accuracy in a group project.</p>
+        <!-- Short introduction from bio.md; the full story is on About. -->
+        <div id="bioTextContainer" class="hero-desc home-introduction">
+          <p>I'm an MSc Robotics student at the University of Bristol, bringing more than a decade of software engineering experience into robotics research.</p>
+          <p>I'm interested in how robots learn, share knowledge and make decisions when the available information is incomplete or uncertain.</p>
         </div>
-        <div class="now-subitem">
-          <div class="now-subitem-title">Machine vision</div>
-          <p>Exploring segmentation, detection and colour classification through coursework.</p>
-        </div>
-        <div class="now-subitem">
-          <div class="now-subitem-title">Research questions</div>
-          <p>Thinking about multi-agent decision-making, perception and information reliability.</p>
+        <div class="home-primary-actions" aria-label="Explore my work">
+          <a href="#home-work" class="btn-action lrg-primary home-main-action">Explore selected work <span aria-hidden="true">↘</span></a>
+          <button type="button" class="btn-action" onclick="switchView('about')">About me</button>
+          <a href="cv_dheeraj_karki.pdf" id="homeCvBtn" download="cv_dheeraj_karki.pdf" class="btn-action">Download CV</a>
         </div>
       </div>
     </div>
 
-    <!-- TOPIC CLUSTERS -->
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:20px;">
-      <h2 style="font-family:var(--font-serif); font-size:18px;">Research interests & current learning</h2>
-      <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">Observe · Learn · Connect · Grow</span>
+    <!-- Research interests are questions to explore, not claims of established findings. -->
+    <section class="home-direction" aria-labelledby="homeDirectionHeading">
+      <p class="home-section-kicker">Research direction</p>
+      <h2 id="homeDirectionHeading">How should robots weigh shared information when their observations disagree?</h2>
+      <p>My interests centre on multi-agent decision-making under uncertainty: evaluating evidence, learning from experience and making autonomous decisions more understandable.</p>
+      <div class="home-interest-tags" aria-label="Research interests">
+        <span>Multi-agent systems</span>
+        <span>Reinforcement learning</span>
+        <span>Information reliability</span>
+        <span>Explainability</span>
+      </div>
+    </section>
+
+    <!-- Real coursework and prior engineering experience, with no invented project links. -->
+    <section class="home-portfolio-section" id="home-work" aria-labelledby="homeWorkHeading">
+      <div class="home-section-head">
+        <div>
+          <p class="home-section-kicker">Work and experiments</p>
+          <h2 id="homeWorkHeading">Exploring robotics in practice</h2>
+          <p>Selected work from my MSc, alongside the software engineering experience I bring to it.</p>
+        </div>
+      </div>
+      <div class="home-work-grid">
+        <article class="home-work-card">
+          <span class="home-work-tag">Computer vision · MSc coursework</span>
+          <div class="home-work-symbol" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="14" width="36" height="20" rx="6"/><path d="M14 14v20M19 14v20M25 14v20M31 14v20"/><path d="M1 24h5m36 0h5"/></svg>
+          </div>
+          <h3>Resistor and colour-band detection</h3>
+          <p>A two-stage computer-vision pipeline for locating resistors and identifying their colour bands, built as part of my robotics coursework.</p>
+          <span class="home-work-foot">Detection pipeline · Practical coursework</span>
+        </article>
+        <article class="home-work-card">
+          <span class="home-work-tag">Mobile robotics · Sensor experiments</span>
+          <div class="home-work-symbol" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="9" y="9" width="30" height="27" rx="5"/><circle cx="18" cy="20" r="2"/><circle cx="30" cy="20" r="2"/><path d="M18 29h12M15 36v5m18-5v5M15 9V5m18 4V5"/></svg>
+          </div>
+          <h3>Investigating infrared reflectance sensing</h3>
+          <p>Repeated tests with surfaces and strips of different widths to examine unexpected sensor readings on a mobile robot.</p>
+          <span class="home-work-foot">Measurement · Observation · Re-testing</span>
+        </article>
+      </div>
+      <div class="home-engineering-strip">
+        <div>
+          <p class="home-section-kicker">Engineering background</p>
+          <h3>More than a decade developing C++ software</h3>
+          <p>Before my MSc, I worked on computer-aided design applications, including computational geometry, spatial data structures and performance optimisation.</p>
+        </div>
+        <button type="button" onclick="switchView('about')" class="home-text-link">Read my background <span aria-hidden="true">→</span></button>
+      </div>
+    </section>
+
+    <!-- Link only to public entries present in notes_index.json. -->
+    <section class="home-writing-section" aria-labelledby="homeWritingHeading">
+      <div class="home-section-head">
+        <div>
+          <p class="home-section-kicker">From the Digital Garden</p>
+          <h2 id="homeWritingHeading">Selected writing</h2>
+          <p>Ideas and questions that I am developing through writing.</p>
+        </div>
+        <button type="button" onclick="switchView('garden')" class="home-text-link">Browse the Garden <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="home-writing-grid">
+        <a class="home-writing-card" href="?note=responsible-ai%2Fsecond%20thought">
+          <span class="home-writing-topic">Responsible AI · Concept</span>
+          <h3>Second Thought</h3>
+          <p>Exploring a human-in-the-loop approach to masking sensitive information in prompts while preserving useful context.</p>
+          <span class="home-writing-read">Read article <span aria-hidden="true">↗</span></span>
+        </a>
+        <a class="home-writing-card" href="?note=thinking%2Fflashcards%20and%20the%20learning%20matrix">
+          <span class="home-writing-topic">Learning systems · Concept</span>
+          <h3>Flashcards and the Learning Matrix</h3>
+          <p>A proposed learning workflow bringing together spaced review, interleaving, feedback and progress tracking.</p>
+          <span class="home-writing-read">Read article <span aria-hidden="true">↗</span></span>
+        </a>
+      </div>
+    </section>
+
+    <div class="home-now-link">
+      <div>
+        <p class="home-section-kicker">What's happening now</p>
+        <p>For current interests, experiments and what I am learning this term, visit my Now page.</p>
+      </div>
+      <button type="button" onclick="switchView('now')" class="btn-action">Visit Now <span aria-hidden="true">→</span></button>
     </div>
-
-    <!-- Container is now completely empty in HTML; 100% generated dynamically from bio.md -->
-    <div class="cluster-grid" id="homeClustersGrid"></div>
-
   </section>
 
   <!-- ================= ABOUT: RESEARCH JOURNEY ================= -->
