@@ -213,8 +213,9 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
 
     <!-- Center Views Tabs -->
     <nav class="nav-tabs">
-      <button onclick="switchView('home')" id="tab-home" class="nav-btn active">Home & Bio</button>
-      <button onclick="switchView('garden')" id="tab-garden" class="nav-btn">Digital Garden & Graph</button>
+      <button onclick="switchView('home')" id="tab-home" class="nav-btn active">Home</button>
+      <button onclick="switchView('about')" id="tab-about" class="nav-btn">About</button>
+      <button onclick="switchView('garden')" id="tab-garden" class="nav-btn">Garden</button>
       <button onclick="switchView('knowledge')" id="tab-knowledge" class="nav-btn" hidden>Knowledge</button>
       <button onclick="switchView('now')" id="tab-now" class="nav-btn">Now</button>
     </nav>
@@ -406,26 +407,15 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
         <p style="font-family:var(--font-mono); font-size:12px; color:var(--text-muted);" id="homeRole">
           Software engineer · Exploring robotics research
         </p>
-          <!-- Length Toggle Bar with Optional Reload -->
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <div class="bio-length-control">
-        <span style="opacity:0.7;">Bio Length:</span>
-        <button onclick="setBioLength('short')" id="bio-btn-short" class="bio-length-btn active">Short</button>
-        <button onclick="setBioLength('medium')" id="bio-btn-medium" class="bio-length-btn">Medium</button>
-        <button onclick="setBioLength('long')" id="bio-btn-long" class="bio-length-btn">Long</button>
-      </div>
-      <div style="display:flex; align-items:center; gap:8px;">
-        <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);" id="bioReadTime">~15 sec read</span>
-        <button onclick="fetchBioMarkdown()" class="btn-action" title="Reload from bio.md" style="padding:2px 6px; font-size:10px;">↻ bio.md</button>
-      </div>
-    </div>
-
-    <!-- Dynamic Bio Text Container -->
-    <div id="bioTextContainer" class="hero-desc"></div>
+        <!-- Home introduces the research direction; the full story lives on About. -->
+        <div id="bioTextContainer" class="hero-desc">Loading introduction…</div>
 
     <div style="display:flex; gap:10px; margin-bottom: 24px; flex-wrap:wrap;">
       <button onclick="switchView('garden')" class="btn-action lrg-primary" style="padding:8px 16px; font-weight:600;">
-        Open Digital Garden & Graph &rarr;
+        Explore the Garden &rarr;
+      </button>
+      <button onclick="switchView('about')" class="btn-action" style="padding:8px 16px;">
+        Read my story
       </button>
       <a href="cv_dheeraj_karki.pdf" id="homeCvBtn" download="cv_dheeraj_karki.pdf" class="btn-action" style="padding:8px 16px; display:inline-flex; align-items:center; gap:6px; text-decoration:none;">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -478,6 +468,18 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
     <!-- Container is now completely empty in HTML; 100% generated dynamically from bio.md -->
     <div class="cluster-grid" id="homeClustersGrid"></div>
 
+  </section>
+
+  <!-- ================= ABOUT: RESEARCH JOURNEY ================= -->
+  <section id="view-about" class="view-container about-wrapper" aria-labelledby="aboutTitle">
+    <div class="about-kicker">From software engineering to robotics</div>
+    <h1 id="aboutTitle" class="about-heading">About me</h1>
+    <div id="aboutTextContainer" class="about-prose" aria-live="polite">Loading biography…</div>
+    <div class="about-actions">
+      <button type="button" onclick="switchView('home')" class="btn-action">Back to Home</button>
+      <a href="cv_dheeraj_karki.pdf" download="cv_dheeraj_karki.pdf" class="btn-action">Download CV</a>
+      <button type="button" onclick="switchView('garden')" class="btn-action">Explore the Garden &rarr;</button>
+    </div>
   </section>
 
   <!-- ================= VIEW 2: 3-COLUMN DIGITAL GARDEN & GRAPH ================= -->

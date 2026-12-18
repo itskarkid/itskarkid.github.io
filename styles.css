@@ -1414,3 +1414,51 @@ button.kr-context-link:hover{background:var(--accent-soft);color:var(--accent)}
 /* Keep Knowledge stacked inside the site's flex-based view router. */
 #view-knowledge.kr-integrated.active{display:flex!important;flex-direction:column;align-items:stretch}
 #view-knowledge .kr-workspace-three{width:100%;flex:1}
+
+
+/* Dedicated About view — a readable chronological academic biography. */
+.about-wrapper {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: clamp(36px, 5.8vw, 80px) 28px 100px;
+  flex-direction: column;
+}
+.about-kicker {
+  margin-bottom: 14px;
+  color: var(--accent);
+  font: 600 11px/1.6 var(--font-mono);
+  letter-spacing: .095em;
+  text-transform: uppercase;
+}
+.about-heading {
+  margin: 0 0 30px;
+  color: var(--text);
+  font: 400 clamp(39px, 5vw, 56px)/1.15 var(--font-serif);
+  letter-spacing: -.035em;
+}
+.about-prose {
+  max-width: 74ch;
+  color: var(--text-muted);
+  font: 16px/1.9 var(--font-sans);
+}
+.about-prose p { margin: 0 0 25px; }
+.about-prose p:first-child { color: var(--text); font-size: 17px; line-height: 1.85; }
+.about-prose strong { color: var(--text); font-weight: 600; }
+.about-prose a { color: var(--accent); text-underline-offset: 3px; }
+.about-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-width: 74ch;
+  margin-top: 15px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+.about-actions a { display: inline-flex; align-items: center; text-decoration: none; padding: 6px 14px; }
+.about-actions button { padding: 6px 14px; }
+@media (max-width: 700px) {
+  .about-wrapper { padding: 34px 18px 90px; }
+  .about-heading { margin-bottom: 25px; }
+  .about-prose { font-size: 15px; line-height: 1.85; }
+  .about-prose p:first-child { font-size: 16px; }
+}

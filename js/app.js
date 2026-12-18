@@ -3,19 +3,8 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const jsArg = v => esc(JSON.stringify(String(v)));
     let bioMarkdownSource = '';
 
-    let bioTexts = {
-      short: '',
-      medium: '',
-      long: ''
-    };
-
-    const bioReadTimes = {
-      short: '~15 sec read',
-      medium: '~1 min read',
-      long: '~3 min read'
-    };
-
-    let activeBioLength = 'short';
+    // Shared content source: a short introduction for Home and the full About story.
+    let bioTexts = { short: '', about: '' };
 
     // PARSE & RENDER BIO MARKDOWN
     function parseAndRenderBioMarkdown(md) {
@@ -58,12 +47,10 @@ const jsArg = v => esc(JSON.stringify(String(v)));
         const heading = match[1].trim().toLowerCase();
         const content = trimmed.replace(/^##\s+.+$/m, '').trim();
 
-        if (heading.includes('short')) {
+        if (heading === 'short') {
           bioTexts.short = renderMarkdown(content);
-        } else if (heading.includes('medium')) {
-          bioTexts.medium = renderMarkdown(content);
-        } else if (heading.includes('long')) {
-          bioTexts.long = renderMarkdown(content);
+        } else if (heading === 'about') {
+          bioTexts.about = renderMarkdown(content);
         } else if (heading.includes('clusters')) {
           // Parse dynamic clusters from bio.md
           const clusterLines = content.split('\n').filter(l => l.trim().startsWith('*') || l.trim().startsWith('-'));
@@ -128,7 +115,10 @@ const jsArg = v => esc(JSON.stringify(String(v)));
         }
       });
 
-      setBioLength(activeBioLength);
+      const intro = document.getElementById('bioTextContainer');
+      const biography = document.getElementById('aboutTextContainer');
+      if (intro) intro.innerHTML = bioTexts.short || '<p>Introduction unavailable.</p>';
+      if (biography) biography.innerHTML = bioTexts.about || '<p>Biography unavailable.</p>';
       setupHoverTooltips();
     }
 
@@ -139,25 +129,11 @@ const jsArg = v => esc(JSON.stringify(String(v)));
         parseAndRenderBioMarkdown(await res.text());
       } catch (err) {
         console.error('Unable to load bio.md', err);
-        document.getElementById('bioTextContainer').textContent = 'Bio unavailable.';
+        const intro = document.getElementById('bioTextContainer');
+        const biography = document.getElementById('aboutTextContainer');
+        if (intro) intro.textContent = 'Introduction unavailable.';
+        if (biography) biography.textContent = 'Biography unavailable.';
       }
-    }
-
-    function setBioLength(len) {
-      activeBioLength = len;
-      document.querySelectorAll('.bio-length-btn').forEach(b => b.classList.remove('active'));
-      const activeBtn = document.getElementById(`bio-btn-${len}`);
-      if (activeBtn) activeBtn.classList.add('active');
-
-      const container = document.getElementById('bioTextContainer');
-      if (container && bioTexts[len]) {
-        container.innerHTML = bioTexts[len];
-      }
-      const timeLabel = document.getElementById('bioReadTime');
-      if (timeLabel && bioReadTimes[len]) {
-        timeLabel.textContent = bioReadTimes[len];
-      }
-      setupHoverTooltips();
     }
 
     // Clipboard Copy Helper for Email
@@ -274,7 +250,7 @@ const jsArg = v => esc(JSON.stringify(String(v)));
           viewName = 'home';
         }
       }
-      switchView(['garden', 'now'].includes(viewName) ? viewName : 'home', false);
+      switchView(['garden', 'now', 'about'].includes(viewName) ? viewName : 'home', false);
     }
 
     window.addEventListener('popstate', restorePageFromUrl);
@@ -502,7 +478,7 @@ const jsArg = v => esc(JSON.stringify(String(v)));
         actions = [['Current work', () => switchView('now')]];
       } else if (/about|bio|software|c\+\+|career|background|arden/.test(lower)) {
         answer = 'Dheeraj brings over a decade of C++ software engineering and computational geometry experience to his present robotics studies. The biography explains this transition.';
-        actions = [['Read biography', () => switchView('home')]];
+        actions = [['Read biography', () => switchView('about')]];
       } else {
         const titleMatch = published.find(n => lower.includes(n.title.toLowerCase()));
         if (titleMatch) {
@@ -774,7 +750,7 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       }
       document.title = viewName === 'garden' && vault[activeNoteId]
         ? `${vault[activeNoteId].title} | Dheeraj Karki`
-        : viewName === 'now' ? `Now | Dheeraj Karki` : viewName === 'knowledge' ? `Knowledge | Dheeraj Karki` : siteTitle;
+        : viewName === 'about' ? `About | Dheeraj Karki` : viewName === 'now' ? `Now | Dheeraj Karki` : viewName === 'knowledge' ? `Knowledge | Dheeraj Karki` : siteTitle;
       if (updateUrl) writePageUrl(viewName);
     }
 

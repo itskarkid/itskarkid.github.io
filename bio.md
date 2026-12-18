@@ -8,33 +8,24 @@ location: Bristol, United Kingdom
 timezone: Europe/London
 hemisphere: northern
 ---
+
 ## Short
 
-I'm an MSc Robotics student at the University of Bristol, exploring how intelligent systems perceive, learn and make decisions under uncertainty.
+I'm an MSc Robotics student at the University of Bristol, bringing more than a decade of software engineering experience into robotics research.
 
-I bring over a decade of software engineering experience in high-performance C++ and computational geometry to this journey, connecting reliable software systems with the emerging challenges of autonomous robotics.
+I'm interested in how robots learn, share knowledge and make decisions when the available information is incomplete or uncertain.
 
-## Medium
+## About
 
-I'm currently pursuing an MSc in Robotics at the University of Bristol, exploring how autonomous systems perceive their environment, learn from experience and make decisions under uncertainty.
+In September 2026, I began my MSc in Robotics at the **University of Bristol** to work towards a career in robotics research. I’m interested in how robots make decisions when their information is incomplete or uncertain. One question draws me to multi-agent systems in particular: **if two robots learn independently and disagree about what they’ve observed, how should each decide how much weight to give the other’s report?**
 
-Before returning to university, I spent over a decade developing high-performance software, primarily using C++ in the CAD industry. My work in computational geometry, algorithm optimisation and complex engineering systems shaped how I approach technical problems.
+At Bristol, I’ve been exploring robotics through computer vision and practical experiments in sensing, motion and control. I’ve worked on a pipeline for detecting resistors and identifying their colour bands. In a separate experiment, a mobile robot’s infrared reflectance sensors appeared to respond to a wider area of the surface than I had expected. I re-examined my reference measurements and repeated tests using strips of different widths to investigate how the sensor readings changed.
 
-I am now bringing that engineering experience into robotics, with particular interests in multi-agent autonomy, reinforcement learning, continual learning and trustworthy information sharing. My goal is to develop the practical and research skills needed to contribute to more adaptive and reliable robotic systems.
+Before starting my MSc, I spent more than a decade working as a **software engineer**, primarily developing high-performance C++ applications for computer-aided design (CAD). My work involved computational geometry, spatial data structures and algorithm optimisation. This experience taught me to evaluate an optimisation not just by how well an individual algorithm performs, but by its effect on the speed and reliability of the entire application.
 
-## Long
+My technical foundations began with a **Bachelor of Technology in Electronics and Communication Engineering**, where I studied electronics, microprocessors, embedded systems, communications and control. My interest in combining software with physical systems eventually led me towards robotics.
 
-I'm an MSc Robotics student at the University of Bristol, motivated by a long-standing interest in building intelligent systems that can learn, adapt and operate in the physical world.
-
-My journey into robotics follows more than a decade in software engineering, primarily developing high-performance C++ applications for computer-aided design. Working with computational geometry, spatial data structures, algorithm optimisation and complex software architectures taught me the importance of efficiency, reliability and rigorous problem-solving.
-
-Returning to university has given me the opportunity to connect that engineering background with robotics, artificial intelligence and autonomous decision-making. Through coursework and practical experiments, I am developing my understanding of robot perception, machine vision, motion, sensing and learning-based methods.
-
-My developing research interests focus on multi-agent autonomous systems. I am particularly interested in how robots can learn from experience, evaluate the reliability of information received from other agents and make decisions when their knowledge is incomplete or outdated. Reinforcement learning, continual learning, Age of Information and explainable AI provide several directions I want to investigate.
-
-I am also interested in bringing these ideas into physical robotics, rather than treating autonomy solely as a software problem. I see practical experiments as an important bridge between theoretical models and dependable systems.
-
-My longer-term ambition is to pursue funded PhD research and contribute to the development of adaptive, trustworthy and explainable autonomous robots.
+My longer-term goal is to pursue a **PhD investigating adaptive and trustworthy autonomous systems**, particularly through reinforcement learning and continual learning. I want to explore how robots can learn from their own experiences while benefiting from knowledge shared by others. This raises questions about evaluating evidence, recognising unreliable or outdated information, and explaining decisions. I hope to investigate these questions through both learning-based methods and practical robotic experiments.
 
 ## Now Snapshot
 
