@@ -1,17 +1,18 @@
 ---
 type: garden
 status: draft
-title: "Why did the robot choose hot water?"
+title: Why did the robot choose hot water?
 folder: responsible-ai
 stage: budding
 tags:
   - responsible-ai
   - explainable-ai
   - reinforcement-learning
-summary: "A household robot brings someone water that is too hot to drink. What would count as an explanation of its choice?"
+summary: A household robot brings someone water that is too hot to drink. What would count as an explanation of its choice?
 created: 2026-12-18
 lastTended: 2026-12-18
 publish: true
+conference: conceptual
 ---
 
 “Please bring me a glass of water to drink.” A household robot has cold water and hot water within reach. It brings the hot water. When the person objects, the robot points out that it fetched the glass they asked for. The person already knows that. What they want to know is why it passed over the cold water and handed them something too hot to drink.

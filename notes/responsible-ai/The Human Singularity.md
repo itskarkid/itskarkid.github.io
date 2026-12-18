@@ -2,7 +2,7 @@
 title: The Human Singularity
 folder: responsible-ai
 stage: seedling
-confidence:
+confidence: conceptual
 created: 2026-11-06
 lastTended: 2026-11-06
 tags:
