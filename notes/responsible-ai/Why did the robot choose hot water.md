@@ -12,7 +12,7 @@ summary: A household robot brings someone water that is too hot to drink. What w
 created: 2026-12-18
 lastTended: 2026-12-18
 publish: true
-conference: conceptual
+confidence: conceptual
 ---
 
 “Please bring me a glass of water to drink.” A household robot has cold water and hot water within reach. It brings the hot water. When the person objects, the robot points out that it fetched the glass they asked for. The person already knows that. What they want to know is why it passed over the cold water and handed them something too hot to drink.
@@ -41,4 +41,4 @@ There is a separate question I would want to ask of any answer the robot gave: *
 
 I would start with a small test. After hearing the explanation, could the person identify what needs to change? If the robot could not distinguish water temperatures, I would look at its sensing. If it could distinguish them and still counted either delivery as a success, I would look at the objective. The same incident gives us different things to fix, and a useful explanation should help us tell them apart.
 
-The framework is a proposal for organising explanations. Building an agent that can reliably account for its own decisions remains an open problem. So does deciding how much detail to offer. A developer may want to compare action values. Someone who has just been handed the glass may want one answer first: “Could you tell it was too hot for me?” I would judge the explanation by whether the person can question the answer, understand its limits and decide when to rely on the robot again.
+The framework is a proposal for organising explanations. Building an agent that can reliably account for its own decisions remains an open problem. So does deciding how much detail to offer. A developer may want to compare action values. Someone who has just been handed the glass may want one answer first: “Could you tell it was too hot for me?” I would judge the explanation by whether the person can question the answer, understand its limits and decide when to rely on the robot again. That connects closely to my concern in [[The Human Singularity]] about opaque systems that hide their reasoning, and to keeping human judgement in the loop in [[Second Thought]].

@@ -40,9 +40,6 @@ jobs:
           for (const filename of ['index.html', 'styles.css', 'bio.md', 'now.md', 'cv_dheeraj_karki.pdf']) {
             fs.copyFileSync(filename, path.join('_site', filename));
           }
-          if (fs.existsSync('notes')) {
-            fs.cpSync('notes', '_site/notes', { recursive: true });
-          }
           if (fs.existsSync('__support')) {
             fs.cpSync('__support', '_site/__support', { recursive: true });
           }
@@ -53,22 +50,37 @@ jobs:
             fs.cpSync('js', '_site/js', { recursive: true });
           }
 
-          function listNotes(directory, prefix = '') {
-            if (!fs.existsSync(directory)) return [];
-            return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
-              const relativePath = prefix + entry.name;
-              if (entry.isDirectory()) {
-                return listNotes(path.join(directory, entry.name), relativePath + '/');
-              }
-              return entry.isFile() && /\.md$/i.test(entry.name) ? [relativePath] : [];
-            });
+          function isPublishedMarkdown(filePath) {
+            const raw = fs.readFileSync(filePath, 'utf8');
+            const fm = raw.match(/^---\s*[\r\n]+([\s\S]*?)[\r\n]+---/);
+            if (!fm) return true;
+            return !/^\s*publish\s*:\s*['"]?false['"]?\s*$/im.test(fm[1]);
           }
 
-          const notes = listNotes('_site/notes').sort();
+          function copyAndListPublishedNotes(srcDir, destDir, prefix = '') {
+            if (!fs.existsSync(srcDir)) return [];
+            const results = [];
+            for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+              const srcPath = path.join(srcDir, entry.name);
+              const destPath = path.join(destDir, entry.name);
+              const relativePath = prefix + entry.name;
+              if (entry.isDirectory()) {
+                results.push(...copyAndListPublishedNotes(srcPath, destPath, relativePath + '/'));
+              } else if (entry.isFile() && /\.md$/i.test(entry.name)) {
+                if (!isPublishedMarkdown(srcPath)) continue;
+                fs.mkdirSync(destDir, { recursive: true });
+                fs.copyFileSync(srcPath, destPath);
+                results.push(relativePath);
+              }
+            }
+            return results;
+          }
+
+          const notes = copyAndListPublishedNotes('notes', '_site/notes').sort();
           const index = JSON.stringify(notes, null, 2) + '\n';
           fs.writeFileSync('notes_index.json', index);
           fs.writeFileSync('_site/notes_index.json', index);
-          console.log(`Indexed ${notes.length} notes.`);
+          console.log(`Indexed ${notes.length} published notes.`);
           NODE
 
       - name: Commit updated note index

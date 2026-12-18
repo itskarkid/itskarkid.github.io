@@ -7,6 +7,11 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Dheeraj Karki (@itskarkid) — Software to Robotics & Digital Garden</title>
   <meta name="description" content="Dheeraj Karki — MSc Robotics at the University of Bristol, with a background in C++ CAD software and interests in multi-agent autonomy. Explore robotics experiments and public writing.">
+  <meta property="og:title" content="Dheeraj Karki — Software to Robotics & Digital Garden">
+  <meta property="og:description" content="MSc Robotics at the University of Bristol. Public notes on software architecture, responsible AI, robotics experiments, and multi-agent autonomy.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect width='40' height='40' rx='10' fill='%23e9f3ec'/%3E%3Cpath d='M20 31V17' stroke='%2326734a' stroke-width='2.2'/%3E%3Cpath d='M20 20Q8 19 8 9Q20 9 20 20ZM20 17Q32 16 32 7Q20 7 20 17Z' stroke='%2326734a' stroke-width='1.8'/%3E%3Cpath d='M20 31H8v-6M20 31h12v-7M20 31v5' stroke='%23458b90' stroke-width='1.8'/%3E%3Ccircle cx='8' cy='25' r='2.5' fill='%23458b90'/%3E%3Ccircle cx='32' cy='24' r='2.5' fill='%23458b90'/%3E%3Ccircle cx='20' cy='36' r='2.5' fill='%23458b90'/%3E%3C/svg%3E">
 
   <!-- Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -151,7 +156,9 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
 #krGraphOverlay .kr-graph-hint{font-weight:400;color:var(--text-muted);margin-left:8px;}
 #krGraphOverlay .garden-graph-toolbar-intro{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
 #krGraphOverlay .garden-graph-controls{flex-shrink:0;}
-@media(max-width:900px){.resizable-garden .garden-splitter{display:none!important;}#view-knowledge.resizable-garden.active{grid-template-columns:1fr!important;}}
+@media(max-width:900px){.resizable-garden .garden-splitter{display:none!important;}#view-garden.resizable-garden.active,#view-knowledge.resizable-garden.active{grid-template-columns:minmax(0,1fr)!important;}}
+.teddy-speech-bubble-hint[hidden]{display:none!important;}
+.garden-reader-actions .btn-action{white-space:nowrap;}
 #view-garden.resizable-garden.active.reading-focus,#view-knowledge.resizable-garden.active.reading-focus{grid-template-columns:minmax(0,1fr)!important;}
 .resizable-garden.reading-focus .garden-splitter{display:none!important;}
 .resizable-garden.reading-focus > .garden-sidebar,.resizable-garden.reading-focus > .garden-rightpane{display:none!important;}
@@ -195,7 +202,28 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
 .resizable-garden .btn-action{transition:background .15s,border-color .15s,color .15s;}
 .resizable-garden .prose{line-height:1.75;}
 .resizable-garden .prose :is(h1,h2,h3,h4){scroll-margin-top:16px;}
-.resizable-garden .prose img{max-width:100%;height:auto;border-radius:6px;}
+.resizable-garden .prose img{max-width:100%;height:auto;border-radius:6px;cursor:zoom-in;}
+.brand-group{border:0;background:transparent;padding:0;color:inherit;text-align:left;font:inherit;}
+.brand-group:focus-visible,.stage-reset-btn:focus-visible,.note-tag-btn:focus-visible,.link-card-btn:focus-visible,.outgoing-link-btn:focus-visible,.search-result-btn:focus-visible,.mobile-note-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.stage-reset-btn{border:0;background:transparent;padding:0 2px;font:inherit;color:var(--text-muted);cursor:pointer;text-decoration:underline;text-underline-offset:2px;}
+.stage-reset-btn:hover{color:var(--accent);}
+.garden-folder-heading{padding:10px 14px 4px;font:600 10px/1.4 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);}
+.garden-folder-heading:first-child{padding-top:4px;}
+.note-tag-btn{border:1px solid var(--border);background:transparent;padding:2px 7px;border-radius:4px;font:10px/1.4 var(--font-mono);color:var(--text-muted);cursor:pointer;transition:border-color .14s,color .14s,background .14s;}
+.note-tag-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
+.link-card-btn{display:block;width:100%;text-align:left;background:var(--bg);border:1px solid var(--border);padding:8px;border-radius:4px;cursor:pointer;color:var(--text);font:inherit;transition:border-color .14s,background .14s;}
+.link-card-btn:hover{border-color:var(--accent);background:var(--accent-soft);}
+.outgoing-link-btn{display:block;width:100%;text-align:left;border:0;background:transparent;padding:3px 2px;font:11px/1.5 var(--font-sans);cursor:pointer;color:var(--accent);text-decoration:underline;text-underline-offset:2px;}
+.search-result-btn{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--border);background:transparent;padding:9px 10px;cursor:pointer;color:var(--text);font:inherit;border-radius:4px;}
+.search-result-btn:hover{background:var(--accent-soft);}
+.mobile-note-btn{display:block;width:100%;text-align:left;border:0;border-left:3px solid transparent;padding:10px 12px;border-radius:6px;margin-bottom:4px;cursor:pointer;font:13px/1.4 var(--font-sans);color:var(--text);background:var(--surface);}
+.mobile-note-btn.is-active{background:var(--card);border-left-color:var(--accent);font-weight:600;}
+.image-lightbox[hidden]{display:none!important;}
+.image-lightbox{position:fixed;inset:0;z-index:130;background:rgba(12,18,15,.82);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:24px;}
+.image-lightbox-dialog{max-width:min(1200px,96vw);max-height:92dvh;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.35);}
+.image-lightbox-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid var(--border);font:12px/1.4 var(--font-sans);color:var(--text-muted);}
+.image-lightbox-body{overflow:auto;padding:12px;background:var(--bg);display:grid;place-items:center;}
+.image-lightbox-body img{max-width:100%;max-height:calc(92dvh - 80px);height:auto;border-radius:6px;cursor:default;}
 @media (prefers-reduced-motion:reduce){.reading-progress{transition:none}}
 </style>
 </head>
@@ -203,13 +231,13 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
 
   <!-- ================= MASTHEAD ================= -->
   <header class="masthead">
-    <div class="brand-group" onclick="switchView('home')">
+    <button type="button" class="brand-group" onclick="switchView('home')" aria-label="Dheeraj Karki — Home">
       <div class="brand-avatar" title="Living Robotics Garden — plant and circuit"><svg viewBox="0 0 40 40" aria-hidden="true" fill="none"><path d="M20 31V17" stroke="currentColor" stroke-width="2"/><path d="M20 20Q8 19 8 9Q20 9 20 20ZM20 17Q32 16 32 7Q20 7 20 17Z" stroke="currentColor" stroke-width="1.7"/><path d="M20 31H8v-6M20 31h12v-7M20 31v5" stroke="#458b90" stroke-width="1.7"/><circle cx="8" cy="25" r="2.5" fill="#458b90"/><circle cx="32" cy="24" r="2.5" fill="#458b90"/><circle cx="20" cy="36" r="2.5" fill="#458b90"/></svg></div>
       <div>
         <span class="brand-title">Dheeraj Karki</span>
         <span class="brand-handle">Living Robotics Garden · @itskarkid</span>
       </div>
-    </div>
+    </button>
 
     <!-- Center Views Tabs -->
     <nav class="nav-tabs">
@@ -482,17 +510,29 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
         </div>
         <button type="button" onclick="switchView('garden')" class="home-text-link">Browse the Garden <span aria-hidden="true">→</span></button>
       </div>
-      <div class="home-writing-grid">
-        <a class="home-writing-card" href="?note=responsible-ai%2Fsecond%20thought">
-          <span class="home-writing-topic">Responsible AI · Concept</span>
-          <h3>Second Thought</h3>
-          <p>Exploring a human-in-the-loop approach to masking sensitive information in prompts while preserving useful context.</p>
+      <div class="home-writing-grid" id="homeWritingGrid">
+        <a class="home-writing-card" href="?note=software-engineering%2Fbatching%20and%20replaying%20a%202d%20canvas%20renderer">
+          <span class="home-writing-topic">Software engineering · Evergreen</span>
+          <h3>Batching and replaying a 2D canvas renderer</h3>
+          <p>A two-stage approach to reducing HTML 2D canvas state changes and avoiding repeated geometry recomputation in a browser-based CAD viewer without replacing the existing renderer.</p>
+          <span class="home-writing-read">Read article <span aria-hidden="true">↗</span></span>
+        </a>
+        <a class="home-writing-card" href="?note=software-engineering%2Fsharing%20a%20react%20viewport%20across%20web%20and%20desktop">
+          <span class="home-writing-topic">Software engineering · Evergreen</span>
+          <h3>Sharing a React viewport across web and desktop</h3>
+          <p>Using a transparent web view over a native window host and a platform-aware service layer to share one React viewport component across web and desktop.</p>
+          <span class="home-writing-read">Read article <span aria-hidden="true">↗</span></span>
+        </a>
+        <a class="home-writing-card" href="?note=responsible-ai%2Fwhy%20did%20the%20robot%20choose%20hot%20water">
+          <span class="home-writing-topic">Responsible AI · Budding</span>
+          <h3>Why did the robot choose hot water?</h3>
+          <p>A household robot brings someone water that is too hot to drink. What would count as an explanation of its choice?</p>
           <span class="home-writing-read">Read article <span aria-hidden="true">↗</span></span>
         </a>
         <a class="home-writing-card" href="?note=thinking%2Fflashcards%20and%20the%20learning%20matrix">
-          <span class="home-writing-topic">Learning systems · Concept</span>
+          <span class="home-writing-topic">Thinking · Seedling</span>
           <h3>Flashcards and the Learning Matrix</h3>
-          <p>A proposed learning workflow bringing together spaced review, interleaving, feedback and progress tracking.</p>
+          <p>A proposed learning application combining flashcards, spaced review, interleaving and progress feedback.</p>
           <span class="home-writing-read">Read article <span aria-hidden="true">↗</span></span>
         </a>
       </div>
@@ -525,9 +565,9 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
     <!-- LEFT RAIL: INDEX & STAGE FILTER -->
     <aside class="garden-sidebar" id="gardenNotesRail" aria-label="Garden notes index">
       <div style="padding:12px; border-bottom:1px solid var(--border);">
-        <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted); margin-bottom:8px; display:flex; justify-content:space-between;">
+        <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted); margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
           <span>GROWTH STAGE · PUBLIC NOTES</span>
-          <span style="cursor:pointer;" onclick="filterStage('all')">Reset</span>
+          <button type="button" class="stage-reset-btn" onclick="filterStage('all')">Reset</button>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px;">
           <button onclick="filterStage('seedling')" id="f-seedling" class="btn-action" style="justify-content:center; padding:4px 0;">🌱 Seed</button>
@@ -553,7 +593,7 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
     <main class="garden-reader" id="gardenReader">
       <div class="garden-reader-content">
         
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:20px; font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:20px; font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">
           <div>
             <span>notes / </span><span id="crumbFolder">robotics</span><span> / </span><span id="crumbFile">note.md</span>
           </div>
@@ -667,10 +707,11 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
 
       <!-- Mobile Notes List Content -->
       <div id="mobileDrawerNotesView">
-        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px; margin-bottom:10px;">
-          <button onclick="filterStage('seedling')" class="btn-action" style="justify-content:center; padding:4px 0;">🌱 Seed</button>
-          <button onclick="filterStage('budding')" class="btn-action" style="justify-content:center; padding:4px 0;">🌿 Bud</button>
-          <button onclick="filterStage('evergreen')" class="btn-action" style="justify-content:center; padding:4px 0;">🌳 Tree</button>
+        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; margin-bottom:10px;">
+          <button type="button" id="mf-all" onclick="filterStage('all')" class="btn-action" style="justify-content:center; padding:4px 0; border-color:var(--accent);">All</button>
+          <button type="button" id="mf-seedling" onclick="filterStage('seedling')" class="btn-action" style="justify-content:center; padding:4px 0;">🌱 Seed</button>
+          <button type="button" id="mf-budding" onclick="filterStage('budding')" class="btn-action" style="justify-content:center; padding:4px 0;">🌿 Bud</button>
+          <button type="button" id="mf-evergreen" onclick="filterStage('evergreen')" class="btn-action" style="justify-content:center; padding:4px 0;">🌳 Tree</button>
         </div>
         <div id="mobileNotesListContainer" style="max-height:55vh; overflow-y:auto;"></div>
       </div>
@@ -793,19 +834,32 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
   </div>
 
   <!-- ================= SEARCH MODAL (CMD+K) ================= -->
-  <div id="searchModal" class="modal-backdrop">
+  <div id="searchModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Search published Garden notes" onclick="if(event.target===this) closeSearchModal()">
     <div class="modal-box">
       <div style="padding:12px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:8px;">
-        <input type="text" id="modalSearchInput" placeholder="Search published Garden notes..." style="flex:1; background:transparent; border:none; outline:none; font-family:var(--font-sans); font-size:13px; color:var(--text);">
-        <button onclick="closeSearchModal()" class="btn-action" style="padding:2px 6px;">ESC</button>
+        <input type="text" id="modalSearchInput" aria-label="Search published Garden notes" placeholder="Search title, tags, folder or content..." style="flex:1; background:transparent; border:none; outline:none; font-family:var(--font-sans); font-size:13px; color:var(--text);">
+        <button type="button" onclick="closeSearchModal()" class="btn-action" style="padding:2px 6px;">ESC</button>
       </div>
       <div id="modalResults" style="max-height:300px; overflow-y:auto; padding:8px;"></div>
     </div>
   </div>
 
+  <!-- ================= IMAGE LIGHTBOX ================= -->
+  <div id="imageLightbox" class="image-lightbox" role="dialog" aria-modal="true" aria-label="Image preview" hidden onclick="if(event.target===this) closeImageLightbox()">
+    <div class="image-lightbox-dialog">
+      <div class="image-lightbox-bar">
+        <span id="imageLightboxCaption">Image preview</span>
+        <button type="button" id="imageLightboxClose" class="btn-action" onclick="closeImageLightbox()">Close ✕</button>
+      </div>
+      <div class="image-lightbox-body">
+        <img id="imageLightboxImg" alt="">
+      </div>
+    </div>
+  </div>
+
   <!-- ================= FLOATING TEDDY BEAR COMPANION ================= -->
-  <!-- Floating speech bubble teaser -->
-  <div class="teddy-speech-bubble-hint" id="teddyHint">
+  <!-- Floating speech bubble teaser kept quiet by default -->
+  <div class="teddy-speech-bubble-hint" id="teddyHint" hidden>
     <span>🧸</span>
     <span>Explore Dheeraj's Garden</span>
     <span style="cursor:pointer; opacity:0.5; margin-left:4px;" onclick="dismissTeddyHint(event)">✕</span>

@@ -191,10 +191,12 @@ const jsArg = v => esc(JSON.stringify(String(v)));
             const id = filename.replace(/\.md$/i, '').toLowerCase();
             vault[id] = {
               id,
+              fileName: filename.split('/').pop(),
               title: metadata.title || filename.replace(/\.md$/i, ''),
               folder: metadata.folder || filename.split('/').slice(0, -1).join('/') || 'general',
               stage: metadata.stage || 'budding',
               confidence: metadata.confidence || 'Unspecified',
+              featured: Boolean(metadata.featured),
               lastTended: metadata.lasttended || metadata.updated || '',
               tags: Array.isArray(metadata.tags) ? metadata.tags : (metadata.tags ? [metadata.tags] : []),
               summary: metadata.summary || content.slice(0, 140),
@@ -208,10 +210,68 @@ const jsArg = v => esc(JSON.stringify(String(v)));
         console.error('Unable to load note index', err);
       }
       activeNoteId = Object.keys(vault)[0] || null;
+      renderHomeWriting();
       renderSidebarNotes();
       gardenNotesReady = true;
       if (!activeNoteId) document.getElementById('noteTitle').textContent = 'No notes available';
       restorePageFromUrl();
+    }
+
+    function formatFolderLabel(folder) {
+      const special = { 'responsible-ai': 'Responsible AI', 'software-engineering': 'Software engineering', 'thinking': 'Thinking' };
+      const key = String(folder || 'general').toLowerCase();
+      if (special[key]) return special[key];
+      return key.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    function renderHomeWriting() {
+      const grid = document.getElementById('homeWritingGrid');
+      if (!grid) return;
+      const all = Object.values(vault);
+      if (!all.length) return;
+      const stageRank = { evergreen: 3, budding: 2, seedling: 1 };
+      const ranked = [...all].sort((a, b) =>
+        (Number(b.featured) - Number(a.featured)) ||
+        ((stageRank[b.stage] || 0) - (stageRank[a.stage] || 0)) ||
+        String(b.lastTended || '').localeCompare(String(a.lastTended || '')) ||
+        a.title.localeCompare(b.title)
+      );
+      const selected = [];
+      const seenFolders = new Set();
+      for (const note of ranked) {
+        if (selected.length >= 4) break;
+        if (!seenFolders.has(note.folder) || note.stage === 'evergreen' || note.featured) {
+          selected.push(note);
+          seenFolders.add(note.folder);
+        }
+      }
+      for (const note of ranked) {
+        if (selected.length >= 4) break;
+        if (!selected.includes(note)) selected.push(note);
+      }
+      grid.replaceChildren(...selected.map(note => {
+        const card = document.createElement('a');
+        card.className = 'home-writing-card';
+        card.href = `?note=${encodeURIComponent(note.id)}`;
+        card.addEventListener('click', e => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+          e.preventDefault();
+          openNoteInGarden(note.id);
+        });
+        const topic = document.createElement('span');
+        topic.className = 'home-writing-topic';
+        const stageLabel = note.stage ? note.stage.charAt(0).toUpperCase() + note.stage.slice(1) : 'Note';
+        topic.textContent = `${formatFolderLabel(note.folder)} · ${stageLabel}`;
+        const heading = document.createElement('h3');
+        heading.textContent = note.title;
+        const desc = document.createElement('p');
+        desc.textContent = note.summary;
+        const cta = document.createElement('span');
+        cta.className = 'home-writing-read';
+        cta.innerHTML = 'Read article <span aria-hidden="true">↗</span>';
+        card.append(topic, heading, desc, cta);
+        return card;
+      }));
     }
 
     // State
@@ -783,17 +843,35 @@ const jsArg = v => esc(JSON.stringify(String(v)));
 
     function renderMobileNotesList() {
       const container = document.getElementById('mobileNotesListContainer');
-      const filtered = Object.values(vault).filter(n => currentStageFilter === 'all' || n.stage === currentStageFilter);
+      if (!container) return;
+      const filtered = Object.values(vault)
+        .filter(n => currentStageFilter === 'all' || n.stage === currentStageFilter)
+        .sort((a, b) => a.title.localeCompare(b.title));
 
-      container.innerHTML = filtered.length ? filtered.map(n => {
+      container.replaceChildren();
+      if (!filtered.length) {
+        const empty = document.createElement('p');
+        empty.style.cssText = 'padding:10px; color:var(--text-muted); font-size:13px;';
+        empty.textContent = 'No matching notes.';
+        container.append(empty);
+        return;
+      }
+      for (const n of filtered) {
         const isActive = n.id === activeNoteId;
-        return `
-          <div onclick="closeMobileDrawer(); loadGardenNote(${jsArg(n.id)})" style="padding:10px 12px; border-radius:6px; margin-bottom:4px; cursor:pointer; font-size:13px; background:${isActive ? 'var(--card)' : 'var(--surface)'}; border-left:${isActive ? '3px solid var(--accent)' : '3px solid transparent'};">
-            <div style="font-family:var(--font-serif); font-weight:${isActive ? '600' : '500'}; color:var(--text);">${esc(n.title)}</div>
-            <div style="font-family:var(--font-mono); font-size:10px; color:var(--text-muted); margin-top:2px;">${esc(n.stage)} &middot; ${esc(n.folder)}</div>
-          </div>
-        `;
-      }).join('') : '<p style="padding:10px; color:var(--text-muted);">No notes available.</p>';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'mobile-note-btn' + (isActive ? ' is-active' : '');
+        if (isActive) btn.setAttribute('aria-current', 'true');
+        const title = document.createElement('span');
+        title.style.cssText = 'display:block; font-family:var(--font-serif);';
+        title.textContent = n.title;
+        const meta = document.createElement('span');
+        meta.style.cssText = 'display:block; font-family:var(--font-mono); font-size:10px; color:var(--text-muted); margin-top:2px;';
+        meta.textContent = `${n.stage} · ${formatFolderLabel(n.folder)}`;
+        btn.append(title, meta);
+        btn.addEventListener('click', () => { closeMobileDrawer(); loadGardenNote(n.id); });
+        container.append(btn);
+      }
     }
 
     function getGraphPalette() {
@@ -1067,7 +1145,7 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       const note = vault[id];
 
       document.getElementById('crumbFolder').textContent = note.folder;
-      document.getElementById('crumbFile').textContent = `${note.id}.md`;
+      document.getElementById('crumbFile').textContent = note.fileName || `${note.id.split('/').pop()}.md`;
       document.getElementById('noteTitle').textContent = note.title;
 
       const stageLabels = { seedling: '🌱 Seedling', budding: '🌿 Budding', evergreen: '🌳 Evergreen' };
@@ -1075,11 +1153,19 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       document.getElementById('noteConfidenceBadge').textContent = `Certainty: ${note.confidence}`;
       document.getElementById('noteTendedBadge').textContent = `Tended ${note.lastTended}`;
 
-      document.getElementById('noteTags').innerHTML = note.tags.map(t => 
-        `<span style="font-family:var(--font-mono); font-size:10px; border:1px solid var(--border); padding:1px 5px; border-radius:3px; color:var(--text-muted);">#${esc(t)}</span>`
-      ).join('');
+      const tagsHost = document.getElementById('noteTags');
+      tagsHost.replaceChildren(...note.tags.map(t => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'note-tag-btn';
+        btn.textContent = `#${t}`;
+        btn.title = `Filter notes tagged #${t}`;
+        btn.addEventListener('click', () => filterByTag(t));
+        return btn;
+      }));
 
       document.getElementById('noteBody').innerHTML = renderMarkdown(note.content);
+      setupImageLightbox(document.getElementById('noteBody'));
       
       // Build raw markdown output cleanly without unescaped fence collisions
       const rawText = "---\n" +
@@ -1097,21 +1183,42 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       // Backlinks
       const backlinks = Object.values(vault).filter(n => n.id !== id && getOutgoingNoteIds(n.content).includes(id));
       document.getElementById('backlinksBadge').textContent = backlinks.length;
-      document.getElementById('backlinksContainer').innerHTML = backlinks.length ? backlinks.map(b => `
-        <div onclick="loadGardenNote(${jsArg(b.id)})" style="background:var(--bg); border:1px solid var(--border); padding:8px; border-radius:4px; cursor:pointer;">
-          <div style="font-size:12px; font-weight:600; font-family:var(--font-serif);">${esc(b.title)}</div>
-          <div style="font-size:10px; color:var(--text-muted); font-family:var(--font-mono); margin-top:2px;">${esc(b.folder)} &middot; ${esc(b.stage)}</div>
-        </div>
-      `).join('') : '<div style="font-size:11px; color:var(--text-muted); font-style:italic;">No incoming backlinks.</div>';
+      const backlinksHost = document.getElementById('backlinksContainer');
+      if (backlinks.length) {
+        backlinksHost.replaceChildren(...backlinks.map(b => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'link-card-btn';
+          const titleEl = document.createElement('span');
+          titleEl.style.cssText = 'display:block; font-size:12px; font-weight:600; font-family:var(--font-serif);';
+          titleEl.textContent = b.title;
+          const metaEl = document.createElement('span');
+          metaEl.style.cssText = 'display:block; font-size:10px; color:var(--text-muted); font-family:var(--font-mono); margin-top:2px;';
+          metaEl.textContent = `${formatFolderLabel(b.folder)} · ${b.stage}`;
+          btn.append(titleEl, metaEl);
+          btn.addEventListener('click', () => loadGardenNote(b.id));
+          return btn;
+        }));
+      } else {
+        backlinksHost.innerHTML = '<div style="font-size:11px; color:var(--text-muted); font-style:italic;">No incoming backlinks.</div>';
+      }
 
       // Outgoing
       const outgoing = getOutgoingNoteIds(note.content);
       document.getElementById('outgoingBadge').textContent = outgoing.length;
-      document.getElementById('outgoingContainer').innerHTML = outgoing.length ? outgoing.map(o => `
-        <div onclick="loadGardenNote(${jsArg(o)})" style="font-size:11px; cursor:pointer; color:var(--accent); text-decoration:underline;">
-          &rarr; ${esc(vault[o].title)}
-        </div>
-      `).join('') : '<div style="font-size:11px; color:var(--text-muted); font-style:italic;">No outgoing links.</div>';
+      const outgoingHost = document.getElementById('outgoingContainer');
+      if (outgoing.length) {
+        outgoingHost.replaceChildren(...outgoing.map(o => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'outgoing-link-btn';
+          btn.textContent = `→ ${vault[o].title}`;
+          btn.addEventListener('click', () => loadGardenNote(o));
+          return btn;
+        }));
+      } else {
+        outgoingHost.innerHTML = '<div style="font-size:11px; color:var(--text-muted); font-style:italic;">No outgoing links.</div>';
+      }
 
       setupHoverTooltips();
       renderSidebarNotes();
@@ -1146,26 +1253,52 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       const container=document.getElementById('sidebarNotesContainer');
       const filtered=Object.values(vault).filter(n=>(currentStageFilter==='all'||n.stage===currentStageFilter) &&
         (!query||n.title.toLocaleLowerCase().includes(query)||n.tags.some(t=>t.toLocaleLowerCase().includes(query))||n.folder.toLocaleLowerCase().includes(query)));
-      document.getElementById('noteCountLabel').textContent=`${filtered.length} notes`;
+      document.getElementById('noteCountLabel').textContent=`${filtered.length} ${filtered.length===1?'note':'notes'}`;
       container.replaceChildren();
-      for(const note of [...filtered].sort((x,y)=>x.title.localeCompare(y.title))){
-        const item=document.createElement('button');item.type='button';item.className='garden-note-item'+(note.id===activeNoteId?' is-active':'');
-        if(note.id===activeNoteId)item.setAttribute('aria-current','true');
-        const title=document.createElement('span');title.className='garden-note-title';title.textContent=note.title;
-        const meta=document.createElement('span');meta.className='garden-note-meta';meta.textContent=[note.stage,note.folder].filter(Boolean).join(' · ');
-        item.append(title,meta);item.addEventListener('click',()=>loadGardenNote(note.id));container.append(item);
+      if(!filtered.length){const msg=document.createElement('p');msg.className='garden-note-empty';msg.textContent='No matching notes.';container.append(msg);return;}
+      const groups=new Map();
+      for(const note of [...filtered].sort((x,y)=>x.folder.localeCompare(y.folder)||x.title.localeCompare(y.title))){
+        const key=note.folder||'general';
+        if(!groups.has(key))groups.set(key,[]);
+        groups.get(key).push(note);
       }
-      if(!filtered.length){const msg=document.createElement('p');msg.className='garden-note-empty';msg.textContent='No matching notes.';container.append(msg);}
+      const showHeaders=groups.size>1;
+      for(const [folder,notes] of groups){
+        if(showHeaders){
+          const head=document.createElement('div');
+          head.className='garden-folder-heading';
+          head.textContent=formatFolderLabel(folder);
+          container.append(head);
+        }
+        for(const note of notes){
+          const item=document.createElement('button');item.type='button';item.className='garden-note-item'+(note.id===activeNoteId?' is-active':'');
+          if(note.id===activeNoteId)item.setAttribute('aria-current','true');
+          const title=document.createElement('span');title.className='garden-note-title';title.textContent=note.title;
+          const meta=document.createElement('span');meta.className='garden-note-meta';meta.textContent=note.stage;
+          item.append(title,meta);item.addEventListener('click',()=>loadGardenNote(note.id));container.append(item);
+        }
+      }
+    }
+
+    function filterByTag(tag) {
+      const input = document.getElementById('sidebarSearch');
+      if (input) {
+        input.value = tag;
+        if (document.getElementById('view-garden')?.classList.contains('reading-focus')) setGardenReadingFocus(false);
+        renderSidebarNotes();
+        input.focus();
+      }
     }
 
     function filterStage(st) {
       currentStageFilter = st;
-      document.querySelectorAll('#f-seedling, #f-budding, #f-evergreen').forEach(b => b.style.borderColor = 'var(--border)');
-      if (st !== 'all') {
-        const active = document.getElementById(`f-${st}`);
-        if (active) active.style.borderColor = 'var(--accent)';
-      }
+      document.querySelectorAll('#f-seedling, #f-budding, #f-evergreen, #mf-all, #mf-seedling, #mf-budding, #mf-evergreen').forEach(b => b.style.borderColor = 'var(--border)');
+      const activeDesktop = st !== 'all' ? document.getElementById(`f-${st}`) : null;
+      if (activeDesktop) activeDesktop.style.borderColor = 'var(--accent)';
+      const activeMobile = document.getElementById(`mf-${st}`);
+      if (activeMobile) activeMobile.style.borderColor = 'var(--accent)';
       renderSidebarNotes();
+      renderMobileNotesList();
     }
 
     function toggleRawView() {
@@ -1435,15 +1568,69 @@ const jsArg = v => esc(JSON.stringify(String(v)));
 
     function renderSearchResults(q) {
       const res = document.getElementById('modalResults');
-      const filtered = Object.values(vault).filter(n => 
-        n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q)
+      const query = (q || '').trim().toLowerCase();
+      const filtered = Object.values(vault).filter(n =>
+        !query ||
+        n.title.toLowerCase().includes(query) ||
+        n.summary.toLowerCase().includes(query) ||
+        n.folder.toLowerCase().includes(query) ||
+        n.tags.some(t => t.toLowerCase().includes(query)) ||
+        n.content.toLowerCase().includes(query)
       );
-      res.innerHTML = filtered.map(n => `
-        <div onclick="closeSearchModal(); openNoteInGarden(${jsArg(n.id)})" style="padding:8px; border-bottom:1px solid var(--border); cursor:pointer;">
-          <div style="font-weight:600; font-size:13px; font-family:var(--font-serif);">${esc(n.title)}</div>
-          <div style="font-size:11px; color:var(--text-muted); font-family:var(--font-mono);">${esc(n.stage)} &middot; ${esc(n.folder)}</div>
-        </div>
-      `).join('');
+      res.replaceChildren();
+      if (!filtered.length) {
+        const msg = document.createElement('p');
+        msg.style.cssText = 'padding:12px; color:var(--text-muted); font-size:12px; margin:0;';
+        msg.textContent = 'No matching notes.';
+        res.append(msg);
+        return;
+      }
+      for (const n of filtered) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'search-result-btn';
+        const title = document.createElement('span');
+        title.style.cssText = 'display:block; font-weight:600; font-size:13px; font-family:var(--font-serif);';
+        title.textContent = n.title;
+        const meta = document.createElement('span');
+        meta.style.cssText = 'display:block; font-size:11px; color:var(--text-muted); font-family:var(--font-mono); margin-top:2px;';
+        meta.textContent = `${n.stage} · ${formatFolderLabel(n.folder)}`;
+        btn.append(title, meta);
+        btn.addEventListener('click', () => { closeSearchModal(); openNoteInGarden(n.id); });
+        res.append(btn);
+      }
+    }
+
+    let lightboxPreviousFocus = null;
+    function openImageLightbox(src, alt) {
+      const box = document.getElementById('imageLightbox');
+      const img = document.getElementById('imageLightboxImg');
+      const cap = document.getElementById('imageLightboxCaption');
+      if (!box || !img) return;
+      lightboxPreviousFocus = document.activeElement;
+      img.src = src;
+      img.alt = alt || '';
+      if (cap) cap.textContent = alt || 'Image preview';
+      box.hidden = false;
+      document.getElementById('imageLightboxClose')?.focus();
+    }
+    function closeImageLightbox() {
+      const box = document.getElementById('imageLightbox');
+      if (!box || box.hidden) return;
+      box.hidden = true;
+      if (lightboxPreviousFocus && lightboxPreviousFocus.isConnected) lightboxPreviousFocus.focus();
+    }
+    function setupImageLightbox(container) {
+      if (!container) return;
+      container.querySelectorAll('img').forEach(img => {
+        img.tabIndex = 0;
+        img.setAttribute('role', 'button');
+        img.title = 'Click to enlarge image';
+        img.addEventListener('click', () => openImageLightbox(img.currentSrc || img.src, img.alt));
+        img.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openImageLightbox(img.currentSrc || img.src, img.alt); }
+        });
+      });
     }
 
     document.getElementById('modalSearchInput')?.addEventListener('input', (e) => {
@@ -1464,6 +1651,7 @@ const jsArg = v => esc(JSON.stringify(String(v)));
         openSearchModal();
       }
       if (e.key === 'Escape') {
+        closeImageLightbox();
         closeSearchModal();
         closeSyncModal();
       }

@@ -19,7 +19,7 @@ publish: true
 
 Open a dense 2D CAD drawing in a browser viewer and try panning across it or zooming into a corner. On light files the viewport feels responsive. Once the drawing grows heavy, navigation lags, and basic tasks like inspecting a detail or measuring part of a design become awkward.
 
-I worked on this problem in a browser-based 2D and 3D CAD viewer built to run either standalone or embedded inside another web application. It renders, measures and lets users interact with designs in the browser while matching the appearance of a desktop CAD tool as closely as possible.
+I worked on this problem in a browser-based 2D and 3D CAD viewer built to run either standalone or embedded inside another web application. It renders, measures and lets users interact with designs in the browser while matching the appearance of a desktop CAD tool as closely as possible. A related problem on the UI side is [[Sharing a React viewport across web and desktop|sharing the viewport component itself across web and desktop]].
 
 ## What slowed the original render loop
 
@@ -31,12 +31,10 @@ Investigation pointed to two causes behind the slow frames. First, entities drew
 
 Replacing a working CAD renderer in one step is risky when a new design has not yet been tested across real drawings. Before writing code, we agreed on four constraints so the new approach could run beside the existing implementation:
 
-```text
 1. Avoid or minimise changes to the existing renderer.
 2. Collect statistics showing whether the new approach improves efficiency.
 3. Make the behaviour configurable so switching between the old and new renderers is easy during testing.
 4. Confine the new code to its own module, with minimal alterations to each entity's drawing routine.
-```
 
 Under those constraints, the optimisation had to sit behind the existing graphics interface and observe the canvas from the outside.
 
@@ -73,6 +71,53 @@ To avoid that, the second stage stores the precomputed rendering output and adds
 When an event does require fresh geometry, execution takes the full path through recomputation and batching (observed by a context observer) before reaching rendering. When an event does not require recomputation, the viewer skips geometry calculation and batch construction altogether, routing directly through replay to rendering.
 
 Batching lowers the cost of a full recompute frame by reducing canvas state transitions, while replay avoids paying that recompute-and-batch cost during repeated navigation events.
+
+The controls below give a simplified, illustrative cost model (not measured production telemetry) showing how style batching and replay scale across a session of pan and zoom interactions:
+
+```widget
+{
+  "title": "Illustrative batching and replay cost model",
+  "controls": [
+    { "id": "entities", "type": "range", "label": "Entities in drawing", "min": 500, "max": 10000, "step": 500, "value": 4000 },
+    { "id": "styles", "type": "range", "label": "Distinct render styles", "min": 2, "max": 40, "step": 2, "value": 10 },
+    { "id": "interactions", "type": "range", "label": "Interaction frames (pan/zoom)", "min": 10, "max": 100, "step": 10, "value": 60 },
+    { "id": "recompute_pct", "type": "range", "label": "Frames needing recomputation (%)", "min": 0, "max": 100, "step": 5, "value": 10 },
+    { "id": "use_batching", "type": "checkbox", "label": "Enable style batching", "value": true },
+    { "id": "use_replay", "type": "checkbox", "label": "Enable watched replay", "value": true }
+  ],
+  "views": [
+    {
+      "id": "switches_per_frame",
+      "type": "metric",
+      "label": "Estimated state switches per recomputed frame",
+      "expression": "use_batching ? styles : round(entities * (styles - 1) / styles)",
+      "precision": 0
+    },
+    {
+      "id": "switch_reduction",
+      "type": "metric",
+      "label": "State-switch reduction factor (x)",
+      "expression": "use_batching ? (round(entities * (styles - 1) / styles) / styles) : 1",
+      "precision": 1
+    },
+    {
+      "id": "recompute_frames",
+      "type": "metric",
+      "label": "Frames running geometry recomputation",
+      "expression": "use_replay ? (round(interactions * recompute_pct / 100) < 1 ? 1 : round(interactions * recompute_pct / 100)) : interactions",
+      "total": "interactions",
+      "precision": 0
+    },
+    {
+      "id": "entity_passes",
+      "type": "metric",
+      "label": "Total entity geometry passes",
+      "expression": "recompute_frames * entities",
+      "precision": 0
+    }
+  ]
+}
+```
 
 ## Observing the canvas context
 

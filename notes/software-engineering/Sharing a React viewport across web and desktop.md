@@ -23,18 +23,16 @@ When an application shares a React interface across web and desktop, menus, side
 
 A common misconception is treating the viewport as the renderer. In practice, a viewport is only the target drawing area, whether that surface is an HTML canvas in a browser or a native window hosted by the operating system. The rendering engine does the drawing. The viewport supplies the surface and notifies the rendering engine when the user interacts with it; the engine then updates the scene through draw calls.
 
-Once you draw that boundary clearly, the difference between web and desktop shrinks. React does not need to know how pixels are painted. It only needs a consistent way to host the drawing region, place controls around it, and route user events to whichever backend owns the surface.
+Once you draw that boundary clearly, the difference between web and desktop shrinks. React does not need to know how pixels are painted, whether the renderer underneath is immediate-mode or uses an approach like [[Batching and replaying a 2D canvas renderer|batching and replaying a 2D canvas renderer]]. It only needs a consistent way to host the drawing region, place controls around it, and route user events to whichever backend owns the surface.
 
 ## Why a native window host splits the UI
 
 Embedding a native OS window host directly into a desktop layout that also uses a React WebView introduces four practical problems:
 
-```text
 1. HTML elements cannot be drawn over a native window host sitting in front of the WebView, so floating toolbars and menus get clipped behind the drawing area.
 2. User input arriving on the native window host has to be captured separately from web events to update the scene.
 3. Teams end up maintaining two separate viewport components and interaction paths for web and desktop.
 4. Managing the native window's creation, resizing and teardown leaks platform-specific lifecycle logic into the UI layer.
-```
 
 ## Placing the native host behind a transparent WebView
 
