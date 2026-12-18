@@ -1213,11 +1213,14 @@ const jsArg = v => esc(JSON.stringify(String(v)));
         renderer(token) {
           const [path, alias] = token.target.split('|');
           if (token.embed) {
+            const [cleanPath, rawHash] = path.split('#');
+            const hashFlag = (rawHash || '').trim().toLowerCase();
             const image = document.createElement('img');
-            const assetPath = path.includes('/') ? path.replace(/^\/?/, '') : `__support/${path}`;
+            const assetPath = cleanPath.includes('/') ? cleanPath.replace(/^\/?/, '') : `__support/${cleanPath}`;
             image.src = assetPath.split('/').map(encodeURIComponent).join('/');
-            image.alt = alias && !/^\d+(x\d+)?$/.test(alias) ? alias : path;
+            image.alt = alias && !/^\d+(x\d+)?$/.test(alias) ? alias : cleanPath;
             if (alias && /^\d+(x\d+)?$/.test(alias)) image.width = Number(alias.split('x')[0]);
+            if (hashFlag === 'right' || hashFlag === 'left') image.className = `prose-float-img-${hashFlag}`;
             return image.outerHTML;
           }
           const key = path.split('#')[0].trim().replace(/\.md$/i, '').toLowerCase();
@@ -1282,6 +1285,26 @@ const jsArg = v => esc(JSON.stringify(String(v)));
         wrapper.setAttribute('aria-label', table.caption?.textContent || 'Data table');
         table.before(wrapper);
         wrapper.append(table);
+      });
+      container.querySelectorAll('p > img.prose-float-img-right, p > img.prose-float-img-left').forEach(img => {
+        const p = img.parentElement;
+        if (!p || p.childNodes.length !== 1) return;
+        const side = img.classList.contains('prose-float-img-left') ? 'left' : 'right';
+        const figure = document.createElement('figure');
+        figure.className = `prose-float prose-float-${side}`;
+        const nextP = p.nextElementSibling;
+        figure.append(img);
+        if (nextP && nextP.tagName === 'P' && nextP.children.length === 1 && nextP.firstElementChild.tagName === 'EM' && nextP.textContent.trim() === nextP.firstElementChild.textContent.trim()) {
+          const cap = document.createElement('figcaption');
+          cap.textContent = nextP.firstElementChild.textContent.trim();
+          const hint = document.createElement('span');
+          hint.className = 'prose-float-hint';
+          hint.textContent = 'Click to enlarge';
+          cap.append(hint);
+          figure.append(cap);
+          nextP.remove();
+        }
+        p.replaceWith(figure);
       });
       return container.innerHTML;
     }
