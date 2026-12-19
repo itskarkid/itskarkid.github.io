@@ -97,6 +97,12 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
 .home-topic-pill:hover{border-color:var(--accent);color:var(--text)}
 .home-topic-pill.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
 .home-topic-count{opacity:.72;font-size:10px}
+.home-work-card-link{text-decoration:none;color:inherit;transition:border-color .16s ease,transform .16s ease,box-shadow .16s ease}
+.home-work-card-link:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 7px 24px -22px var(--text)}
+.home-work-card-link:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.home-work-foot-row{width:100%;margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.home-work-foot-row .home-work-foot{margin-top:0}
+.home-work-cta{color:var(--accent);font:600 12px/1.4 var(--font-sans);white-space:nowrap}
 /* Redesigned /now — calm, open editorial lab notebook matching About & Home */
 #view-now.now-wrapper{max-width:900px;margin:0 auto;padding:clamp(36px,5.8vw,72px) 28px 96px;flex-direction:column;gap:0}
 #view-now .now-kicker{margin-bottom:14px;color:var(--accent);font:600 11px/1.6 var(--font-mono);letter-spacing:.095em;text-transform:uppercase}
@@ -681,10 +687,34 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
         <div>
           <p class="home-section-kicker">Work and experiments</p>
           <h2 id="homeWorkHeading">Exploring robotics in practice</h2>
-          <p>Selected work from my MSc, alongside the software engineering experience I bring to it.</p>
+          <p>Selected competitions, prototypes and MSc coursework, alongside the software engineering experience I bring to it.</p>
         </div>
       </div>
       <div class="home-work-grid">
+        <a class="home-work-card home-work-card-link" href="?note=robotics%2Fwhy%20is%20robot%20teleoperation%20harder%20than%20it%20sounds" onclick="if(!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey&&event.button===0){event.preventDefault();openNoteInGarden('robotics/why is robot teleoperation harder than it sounds');}">
+          <span class="home-work-tag">Competition · Bristol Robotics Lab · Nov 2026</span>
+          <div class="home-work-symbol" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="2.5"/></svg>
+          </div>
+          <h3>2026 Telepresence Robotics Competition</h3>
+          <p>Navigated for Team Green2 in a blind dual-robot search-and-rescue challenge using only onboard camera feeds and zone maps across AgileX and SCUT platforms.</p>
+          <div class="home-work-foot-row">
+            <span class="home-work-foot">5th place · Remote perception &amp; mapping</span>
+            <span class="home-work-cta">Read reflection <span aria-hidden="true">↗</span></span>
+          </div>
+        </a>
+        <a class="home-work-card home-work-card-link" href="?note=responsible-ai%2Fsecond%20thought" onclick="if(!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey&&event.button===0){event.preventDefault();openNoteInGarden('responsible-ai/second thought');}">
+          <span class="home-work-tag">Hackathon · Synoptix Responsible AI · 2026</span>
+          <div class="home-work-symbol" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 20 5v6c0 5-4 8-8 11-4-3-8-6-8-11V5Z"/><path d="m9 12 2 2 4-4"/></svg>
+          </div>
+          <h3>Second Thought: LLM privacy layer</h3>
+          <p>Built a browser-reviewed privacy filter during the Synoptix Responsible AI Hackathon to detect and mask sensitive personal details before prompts reach an LLM.</p>
+          <div class="home-work-foot-row">
+            <span class="home-work-foot">Privacy · Human-in-the-loop review</span>
+            <span class="home-work-cta">Read write-up <span aria-hidden="true">↗</span></span>
+          </div>
+        </a>
         <article class="home-work-card">
           <span class="home-work-tag">Computer vision · MSc coursework</span>
           <div class="home-work-symbol" aria-hidden="true">
