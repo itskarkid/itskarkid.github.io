@@ -245,6 +245,12 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
 .garden-nav-dir{font:600 10px/1.4 var(--font-mono);text-transform:uppercase;letter-spacing:.07em;color:var(--accent)}
 .garden-nav-title{font:600 13.5px/1.4 var(--font-sans);color:var(--text)}
 .garden-footer-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.garden-writing-note{margin-top:40px;padding:18px 22px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text-muted);font:13px/1.72 var(--font-sans)}
+.garden-writing-note-label{display:block;margin-bottom:6px;font:600 10px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted)}
+.garden-writing-note p{margin:0;max-width:74ch}
+.garden-article-writing-note{margin-top:6px;padding-top:16px;border-top:1px solid var(--border);color:var(--text-muted);font:12.5px/1.68 var(--font-sans)}
+.garden-article-writing-note strong{display:block;margin-bottom:4px;font:600 10px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted)}
+.garden-article-writing-note p{margin:0;max-width:70ch}
 @media(max-width:980px){.garden-reader-shell{grid-template-columns:minmax(0,1fr);padding:20px 18px 88px}#view-garden .garden-rightpane{display:none!important}.garden-mobile-graph-btn{display:inline-flex}#focusReadingBtn,#restoreRailsBtn{display:none!important}.garden-reader-topbar{flex-wrap:wrap}.garden-index-shell{padding:26px 18px 88px}.garden-index-grid{grid-template-columns:minmax(0,1fr)}.garden-prev-next{grid-template-columns:minmax(0,1fr)}.garden-nav-card.is-next{text-align:left;align-items:flex-start}.garden-tended-meta{margin-left:0}}
 .kr-integrated{min-height:calc(100dvh - 64px)}
 .kr-topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--surface);border-bottom:1px solid var(--border);padding:12px 20px;color:var(--text-muted);font:12px var(--font-sans)}
@@ -865,6 +871,11 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
       </div>
 
       <div id="gardenIndexGrid" class="garden-index-grid"></div>
+
+      <aside class="garden-writing-note" aria-label="Note on writing">
+        <span class="garden-writing-note-label">Note on writing</span>
+        <p>My ideas come from my own curiosity, observations, independent thinking and research. English is not my first language, so I use AI to improve grammar, clarity and structure, occasionally assist with drafting, and challenge my reasoning. I review the final text and take responsibility for the ideas, arguments and conclusions I share.</p>
+      </aside>
     </div>
 
     <!-- MODE 2: FOCUSED 2-COLUMN ARTICLE READER -->
@@ -914,6 +925,10 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
             <div class="garden-footer-bar">
               <button type="button" class="garden-back-btn" onclick="showGardenIndex()"><span aria-hidden="true">←</span> Back to all notes</button>
               <button type="button" class="btn-action" onclick="copyCurrentNoteLink()">Copy note link</button>
+            </div>
+            <div class="garden-article-writing-note" aria-label="Note on writing">
+              <strong>Note on writing</strong>
+              <p>My ideas come from my own curiosity, observations, independent thinking and research. English is not my first language, so I use AI to improve grammar, clarity and structure, occasionally assist with drafting, and challenge my reasoning. I review the final text and take responsibility for the ideas, arguments and conclusions I share.</p>
             </div>
           </footer>
 
