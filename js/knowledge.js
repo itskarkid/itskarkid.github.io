@@ -5,7 +5,7 @@ window.KnowledgeIntegration = (() => {
   const ROOT = '1tkByjLQQw05u2AqKKcOYPANNJhrLfOXp';
   const SCOPE = 'https://www.googleapis.com/auth/drive.readonly';
   const FOLDER_MIME = 'application/vnd.google-apps.folder';
-  const MAX_ITEMS = 3000, MAX_FOLDER_DEPTH = 12, MAX_BYTES = 512 * 1024;
+  const MAX_ITEMS = 3000, MAX_FOLDER_DEPTH = 12, MAX_BYTES = 512 * 1024, MAX_IMAGE_BYTES = 10 * 1024 * 1024;
   const $ = id => document.getElementById(id);
   const tab = $('tab-knowledge'), status = $('krIntegrationStatus');
   const tree = $('krRecentNotes'), filter = $('krNoteSearch'), refresh = $('krRefresh');
@@ -27,10 +27,16 @@ window.KnowledgeIntegration = (() => {
     } catch (_) {}
     clearAuth(); return false;
   }
-  let files = new Map(), folders = new Map(), expanded = new Set([ROOT]);
+  let files = new Map(), folders = new Map(), assets = new Map(), blobCache = new Map(), expanded = new Set([ROOT]);
   let currentRaw = '', currentName = '';
   let edges = new Map(), indexed = new Set(), graphBusy = false, graphReady = false;
   const isConnected = () => Boolean(token && Date.now() < expiry);
+  function revokeBlobs(){
+    for(const url of blobCache.values())try{URL.revokeObjectURL(url);}catch(_){}
+    blobCache.clear();
+    const lbImg=$('imageLightboxImg');
+    if(lbImg&&lbImg.src&&lbImg.src.startsWith('blob:')){lbImg.removeAttribute('src');$('imageLightbox')?.setAttribute('hidden','');}
+  }
   function message(s, error=false) { status.textContent=s; status.dataset.kind=error?'error':'info'; }
   function blank(container, text) { container.replaceChildren(); const p=document.createElement('p');p.textContent=text;container.append(p); }
   function clearNote() {
@@ -38,7 +44,7 @@ window.KnowledgeIntegration = (() => {
     crumb.textContent='Knowledge';noteWrap.hidden=true;empty.hidden=false;propsBox.replaceChildren();propsBox.hidden=true;
     blank(outline,'Open a note to see its headings.');blank(related,'Outgoing links appear here.');blank(backlinks,'Backlinks appear after indexing.');localGraph.replaceChildren();
   }
-  function resetUI() { overlay.hidden=true;globalGraph.replaceChildren();edges.clear();indexed.clear();graphReady=false;files.clear();folders.clear();expanded=new Set([ROOT]);filter.value='';if(panelLabel)panelLabel.textContent='PRIVATE NOTES · KNOWLEDGE';if(toggleFoldersBtn)toggleFoldersBtn.hidden=true;clearNote();blank(tree,'Connect through Barnaby to browse Knowledge.');tab.hidden=true; }
+  function resetUI() { revokeBlobs();assets.clear();overlay.hidden=true;globalGraph.replaceChildren();edges.clear();indexed.clear();graphReady=false;files.clear();folders.clear();expanded=new Set([ROOT]);filter.value='';if(panelLabel)panelLabel.textContent='PRIVATE NOTES · KNOWLEDGE';if(toggleFoldersBtn)toggleFoldersBtn.hidden=true;clearNote();blank(tree,'Connect through Barnaby to browse Knowledge.');tab.hidden=true; }
   function signOut() {
     generation++;const previous=token;token='';expiry=0;clearAuth();resetUI();
     if(previous&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(previous,()=>{});
@@ -54,21 +60,46 @@ window.KnowledgeIntegration = (() => {
     return response;
   }
   const isNote = file => /\.(md|markdown|txt)$/i.test(file.name||'') && ['text/plain','text/markdown','application/octet-stream'].includes(file.mimeType);
+  const isImageAsset = file => /\.(png|jpe?g|gif|webp|avif)$/i.test(file.name||'') && (/^image\/(png|jpeg|gif|webp|avif)$/i.test(file.mimeType||'') || file.mimeType==='application/octet-stream');
   const isIgnoredFolder = name => /^(figures?|assets?|attachments?|images?|img|media)$/i.test(String(name||'').trim());
   const valid = id => /^[A-Za-z0-9_-]{6,}$/.test(id||'');
+  function registerAsset(f, relPath){
+    const cleanRel=String(relPath||f.name||'').replace(/\\/g,'/').replace(/^\/+/,'').toLowerCase();
+    const baseName=String(f.name||'').toLowerCase();
+    if(cleanRel){assets.set(cleanRel,f);assets.set('knowledge/'+cleanRel,f);}
+    if(baseName&&!assets.has(baseName))assets.set(baseName,f);
+  }
+  function resolveAsset(target){
+    const clean=String(target||'').split('|')[0].split('#')[0].trim().replace(/\\/g,'/').replace(/^\.\//,'').replace(/^\/+/,'').toLowerCase();
+    if(!clean)return null;
+    return assets.get(clean)||assets.get('knowledge/'+clean)||assets.get(clean.split('/').at(-1))||null;
+  }
+  async function loadPrivateImage(asset, gen){
+    if(blobCache.has(asset.id))return blobCache.get(asset.id);
+    if(Number(asset.size||0)>MAX_IMAGE_BYTES)throw Error('Image exceeds 10 MB limit.');
+    const res=await driveGet(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(asset.id)}?alt=media`,gen);
+    const blob=await res.blob();
+    if(gen!==generation||!isConnected())return null;
+    if(blob.size>MAX_IMAGE_BYTES)throw Error('Image is too large.');
+    const type=(blob.type||asset.mimeType||'').toLowerCase();
+    if(type&&!/^image\/(png|jpeg|gif|webp|avif)$/.test(type)&&type!=='application/octet-stream')throw Error('Unsupported image type.');
+    const url=URL.createObjectURL(blob);
+    blobCache.set(asset.id,url);
+    return url;
+  }
   function countNotes(id){const f=files.get(id);if(!f)return 0;if(f.mimeType!==FOLDER_MIME)return isNote(f)?1:0;let n=0;for(const kid of folders.get(id)||[])n+=countNotes(kid);return n;}
   function expandAncestors(id){let cur=files.get(id)?.parents?.[0],seen=new Set();while(cur&&!seen.has(cur)){seen.add(cur);expanded.add(cur);if(cur===ROOT)break;cur=files.get(cur)?.parents?.[0];}}
   function parentName(id) {let chunks=[],seen=new Set();while(id&&id!==ROOT&&!seen.has(id)){seen.add(id);const f=files.get(id);if(!f)break;chunks.unshift(f.name);id=f.parents?.[0];}return ['Knowledge',...chunks].join(' / ');}
   async function indexLibrary() {
     if(!isConnected())return;
-    const gen=++generation;indexing=true;clearNote();files.clear();folders.clear();expanded=new Set([ROOT]);if(toggleFoldersBtn)toggleFoldersBtn.hidden=true;blank(tree,'Loading your Knowledge folders…');message('Reading folder names and note titles from Google Drive…');
+    const gen=++generation;indexing=true;clearNote();revokeBlobs();assets.clear();files.clear();folders.clear();expanded=new Set([ROOT]);if(toggleFoldersBtn)toggleFoldersBtn.hidden=true;blank(tree,'Loading your Knowledge folders…');message('Reading folder names and note titles from Google Drive…');
     try {
       const root=await(await driveGet(`https://www.googleapis.com/drive/v3/files/${ROOT}?fields=id,name,mimeType,trashed`,gen)).json();
       if(root.trashed||root.mimeType!==FOLDER_MIME)throw Error('The configured Knowledge folder is not accessible to this Google account.');
       files.set(ROOT,{id:ROOT,name:'Knowledge',mimeType:FOLDER_MIME,parents:[]});
-      const queue=[{id:ROOT,depth:0}];let count=0;
+      const queue=[{id:ROOT,depth:0,prefix:'',assetOnly:false}];let count=0;
       while(queue.length){
-        const {id,depth}=queue.shift();let pageToken='';let children=[];
+        const {id,depth,prefix,assetOnly}=queue.shift();let pageToken='';let children=[];
         do{
           const query=`'${id}' in parents and trashed = false`;
           const params=new URLSearchParams({q:query,fields:'nextPageToken,files(id,name,mimeType,parents,size,trashed)',pageSize:'500',orderBy:'folder,name',spaces:'drive'});
@@ -76,15 +107,27 @@ window.KnowledgeIntegration = (() => {
           const result=await(await driveGet(`https://www.googleapis.com/drive/v3/files?${params.toString()}`,gen)).json();
           for(const f of result.files||[]){
             if(!valid(f.id)||!f.name||f.name.startsWith('.')||f.trashed)continue;
-            if(f.mimeType===FOLDER_MIME&&isIgnoredFolder(f.name))continue;
-            if(f.mimeType!==FOLDER_MIME&&!isNote(f))continue;
+            const relPath=prefix?`${prefix}/${f.name}`:f.name;
+            if(f.mimeType===FOLDER_MIME){
+              if(depth>=MAX_FOLDER_DEPTH)throw Error('Knowledge folder nesting exceeds the safe browser limit.');
+              const isHiddenAssetDir=assetOnly||isIgnoredFolder(f.name);
+              if(++count>MAX_ITEMS)throw Error('Knowledge folder has too many entries for this browser preview. Reduce the allowed set or use a server reader.');
+              if(!isHiddenAssetDir){files.set(f.id,f);children.push(f.id);}
+              queue.push({id:f.id,depth:depth+1,prefix:relPath,assetOnly:isHiddenAssetDir});
+              continue;
+            }
+            if(isImageAsset(f)){
+              if(++count>MAX_ITEMS)throw Error('Knowledge folder has too many entries for this browser preview. Reduce the allowed set or use a server reader.');
+              registerAsset(f,relPath);
+              continue;
+            }
+            if(assetOnly||!isNote(f))continue;
             if(++count>MAX_ITEMS)throw Error('Knowledge folder has too many entries for this browser preview. Reduce the allowed set or use a server reader.');
             files.set(f.id,f);children.push(f.id);
-            if(f.mimeType===FOLDER_MIME){if(depth>=MAX_FOLDER_DEPTH)throw Error('Knowledge folder nesting exceeds the safe browser limit.');queue.push({id:f.id,depth:depth+1});}
           }
           pageToken=result.nextPageToken||'';
         }while(pageToken);
-        folders.set(id,children);
+        if(!assetOnly)folders.set(id,children);
       }
       if(gen!==generation)return;
       const allNotes=[...files.values()].filter(isNote);
@@ -353,19 +396,16 @@ window.KnowledgeIntegration = (() => {
         bodyText=raw.slice(front[0].length);
         try{const value=window.jsyaml?.load(front[1]);if(value&&typeof value==='object'&&!Array.isArray(value))metadata=value;}catch(_e){}
       }
-      // Strip embedded figure/image syntax before rendering in private mode.
-      bodyText=bodyText
-        .replace(/!\[\[([^\]\n]+)\]\]/g,(m,inner)=>{
-          const p=inner.split('|')[0].split('#')[0].trim();
-          return (/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(p)||/(^|\/)figures?\//i.test(p))?'':m;
-        })
-        .replace(/!\[[^\]]*\]\([^)\n]+\)/g,'');
+      // Convert local Markdown images ![alt](path) into Obsidian embed tokens so Drive assets load privately.
+      bodyText=bodyText.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,(m,alt,src)=>{
+        if(/^(?:https?:|data:|blob:)/i.test(src))return '';
+        return `![[${decodeURIComponent(src)}${alt?'|'+alt:''}]]`;
+      });
       // Same Markdown parser, math extension, and table/callout transforms as the public Garden.
       // KaTeX uses inline geometry styles to position fractions; stripping those styles collapses equations.
       const html=window.gardenRenderMarkdown(bodyText,{privateMode:true});
       if(gen!==generation||!isConnected())return;
       noteBody.innerHTML=html;neutraliseLinks(noteBody);
-      noteBody.querySelectorAll('p').forEach(p=>{if(!p.textContent.trim()&&!p.querySelector('img,svg,table,hr,br,iframe,.katex'))p.remove();});
       // The article has the same title header as the Garden; remove a matching first H1/H2 (normalising hyphens/en-dashes).
       const displayTitle = f.name.replace(/\.(md|markdown|txt)$/i,'');
       const normTitle = s => String(s || '').replace(/[\u2010-\u2015\u2212]/g, '-').replace(/\s+/g, ' ').trim().toLocaleLowerCase();
@@ -376,7 +416,31 @@ window.KnowledgeIntegration = (() => {
         repeatedHeading.remove();
         if(preceding?.tagName === 'HR' && !preceding.previousElementSibling) preceding.remove();
       }
-      noteBody.querySelectorAll('code').forEach(code=>{const m=code.textContent.match(/^\[\[([^\]]+)\]\]$/);if(!m)return;
+      const pendingImages=[];
+      noteBody.querySelectorAll('code').forEach(code=>{
+        const em=code.textContent.match(/^!\[\[([^\]]+)\]\]$/);
+        if(em){
+          const parts=em[1].split('|');
+          const rawTarget=parts[0].split('#')[0].trim();
+          const opt=(parts[1]||'').trim();
+          const width=/^\d+(?:x\d+)?$/i.test(opt)?Number(opt.split(/x/i)[0]):null;
+          const baseLabel=rawTarget.split('/').at(-1).replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ').trim()||'Figure';
+          const altText=(!width&&opt)?opt:baseLabel;
+          const fig=document.createElement('figure');fig.className='kr-figure';
+          const statusEl=document.createElement('span');statusEl.className='kr-figure-status';
+          const asset=resolveAsset(rawTarget);
+          statusEl.textContent=asset?'Loading figure…':`Figure unavailable (${rawTarget.split('/').at(-1)})`;
+          fig.append(statusEl);
+          const parentP=code.parentElement;
+          if(parentP&&parentP.tagName==='P'&&parentP.textContent.trim()===code.textContent.trim()){
+            parentP.replaceWith(fig);
+          }else{
+            code.replaceWith(fig);
+          }
+          if(asset)pendingImages.push({asset,fig,altText,width});
+          return;
+        }
+        const m=code.textContent.match(/^\[\[([^\]]+)\]\]$/);if(!m)return;
         const parts=m[1].split('|');
         const rawTarget=parts[0].trim();
         const label=(parts.length>1?parts.slice(1).join('|'):rawTarget.split('#')[0].replace(/\\/g,'/').split('/').at(-1)).trim();
@@ -400,6 +464,22 @@ window.KnowledgeIntegration = (() => {
       propsBox.hidden=!propsBox.childElementCount;
       activeId=id;currentRaw=raw;currentName=f.name;expandAncestors(id);noteWrap.hidden=false;empty.hidden=true;renderTree();renderContext(raw);
       renderMermaidDiagrams(noteBody);
+      for(const item of pendingImages){
+        void loadPrivateImage(item.asset,gen).then(url=>{
+          if(!url||gen!==generation||!isConnected()||activeId!==id)return;
+          const img=document.createElement('img');
+          img.className='kr-figure-img';img.src=url;img.alt=item.altText;img.decoding='async';
+          if(item.width&&item.width>0)img.style.maxWidth=`min(100%, ${Math.min(item.width,1200)}px)`;
+          img.addEventListener('click',()=>{if(typeof window.openImageLightbox==='function')window.openImageLightbox(url,item.altText);});
+          item.fig.replaceChildren(img);
+        }).catch(()=>{
+          if(gen===generation&&activeId===id){
+            const errEl=document.createElement('span');errEl.className='kr-figure-status';
+            errEl.textContent=`Unable to load figure (${item.asset.name})`;
+            item.fig.replaceChildren(errEl);
+          }
+        });
+      }
       tree.querySelector('[aria-current="true"]')?.scrollIntoView({block:'nearest'});
       message('Note opened. Click any other note in the folder tree to switch.');
     }catch(err){if(gen===generation){clearNote();message(err.message||'Unable to read note.',true);}}

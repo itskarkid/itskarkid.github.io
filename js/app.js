@@ -1213,12 +1213,9 @@ const jsArg = v => esc(JSON.stringify(String(v)));
         renderer(token) {
           if (this.parser.options.privateMode) {
             if (token.embed) {
-              const targetPath = token.target.split('|')[0].split('#')[0].trim();
-              if (/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(targetPath) || /(^|\/)figures?\//i.test(targetPath)) {
-                return '';
-              }
+              return '<code class="kr-embed-token">' + esc('![[' + token.target + ']]') + '</code>';
             }
-            return (token.embed ? '!' : '') + '<code>' + esc('[[' + token.target + ']]') + '</code>';
+            return '<code>' + esc('[[' + token.target + ']]') + '</code>';
           }
           const [path, alias] = token.target.split('|');
           if (token.embed) {
