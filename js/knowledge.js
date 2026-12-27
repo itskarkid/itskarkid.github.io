@@ -162,14 +162,16 @@ window.KnowledgeIntegration = (() => {
     updateFolderToggle();
     if(!rendered)blank(tree,'No matching notes.');
   }
+  function normLinkName(s){return String(s||'').replace(/[\u2010-\u2015\u2212]/g,'-').replace(/\.md$/i,'').replace(/\s+/g,' ').trim().toLocaleLowerCase();}
   function resolveWikilink(target){
-    const needle=target.split('|')[0].split('#')[0].trim().replace(/\\/g,'/').toLocaleLowerCase();if(!needle)return null;
-    const matches=[...files.values()].filter(f=>isNote(f)&&(f.name.replace(/\.(md|markdown|txt)$/i,'').toLocaleLowerCase()===needle.split('/').at(-1)));
+    const needle=normLinkName(target.split('|')[0].split('#')[0].replace(/\\/g,'/').split('/').at(-1));if(!needle)return null;
+    const matches=[...files.values()].filter(f=>isNote(f)&&(normLinkName(f.name.replace(/\.(md|markdown|txt)$/i,''))===needle));
     return matches.length===1?matches[0]:null;
   }
   function linkTargets(raw){
-    const out=[...raw.matchAll(/\[\[([^\]\n]+)\]\]/g)].map(m=>m[1]);
-    for(const m of raw.matchAll(/\[[^\]\n]+\]\(([^)]+\.(?:md|markdown)(?:#[^)]*)?)\)/gi))out.push(decodeURIComponent(m[1]));
+    const out=[];
+    for(const m of raw.matchAll(/(!?)\[\[([^\]\n]+)\]\]/g)){if(!m[1])out.push(m[2]);}
+    for(const m of raw.matchAll(/(^|[^!])\[[^\]\n]+\]\(([^)]+\.(?:md|markdown)(?:#[^)]*)?)\)/gi))out.push(decodeURIComponent(m[2]));
     return [...new Set(out)];
   }
   function makeContextLink(container,f,prefix=''){
@@ -351,6 +353,13 @@ window.KnowledgeIntegration = (() => {
         bodyText=raw.slice(front[0].length);
         try{const value=window.jsyaml?.load(front[1]);if(value&&typeof value==='object'&&!Array.isArray(value))metadata=value;}catch(_e){}
       }
+      // Strip embedded figure/image syntax before rendering in private mode.
+      bodyText=bodyText
+        .replace(/!\[\[([^\]\n]+)\]\]/g,(m,inner)=>{
+          const p=inner.split('|')[0].split('#')[0].trim();
+          return (/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(p)||/(^|\/)figures?\//i.test(p))?'':m;
+        })
+        .replace(/!\[[^\]]*\]\([^)\n]+\)/g,'');
       // Same Markdown parser, math extension, and table/callout transforms as the public Garden.
       // KaTeX uses inline geometry styles to position fractions; stripping those styles collapses equations.
       const html=window.gardenRenderMarkdown(bodyText,{privateMode:true});
@@ -368,9 +377,17 @@ window.KnowledgeIntegration = (() => {
         if(preceding?.tagName === 'HR' && !preceding.previousElementSibling) preceding.remove();
       }
       noteBody.querySelectorAll('code').forEach(code=>{const m=code.textContent.match(/^\[\[([^\]]+)\]\]$/);if(!m)return;
-        const target=resolveWikilink(m[1]);if(!target)return;
-        const link=document.createElement('button');link.type='button';link.className='kr-wikilink-button';
-        link.textContent=m[1].split('|').at(-1);link.addEventListener('click',()=>readFile(target.id));code.replaceWith(link);
+        const parts=m[1].split('|');
+        const rawTarget=parts[0].trim();
+        const label=(parts.length>1?parts.slice(1).join('|'):rawTarget.split('#')[0].replace(/\\/g,'/').split('/').at(-1)).trim();
+        const target=resolveWikilink(rawTarget);
+        if(target){
+          const link=document.createElement('button');link.type='button';link.className='kr-wikilink-button';
+          link.textContent=label;link.addEventListener('click',()=>readFile(target.id));code.replaceWith(link);
+        }else{
+          const span=document.createElement('span');span.className='kr-wikilink-external';
+          span.title='Referenced note outside Knowledge';span.textContent=label;code.replaceWith(span);
+        }
       });
       noteTitle.textContent=f.name.replace(/\.(md|markdown|txt)$/i,'');crumb.textContent=parentName(id);
       propsBox.replaceChildren();

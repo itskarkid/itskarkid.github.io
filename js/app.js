@@ -1218,8 +1218,7 @@ const jsArg = v => esc(JSON.stringify(String(v)));
                 return '';
               }
             }
-            const label = token.target.split('|').at(-1);
-            return (token.embed ? '!' : '') + '<code>' + esc('[[' + label + ']]') + '</code>';
+            return (token.embed ? '!' : '') + '<code>' + esc('[[' + token.target + ']]') + '</code>';
           }
           const [path, alias] = token.target.split('|');
           if (token.embed) {
