@@ -9,6 +9,7 @@ window.KnowledgeIntegration = (() => {
   const $ = id => document.getElementById(id);
   const tab = $('tab-knowledge'), status = $('krIntegrationStatus');
   const tree = $('krRecentNotes'), filter = $('krNoteSearch'), refresh = $('krRefresh');
+  const panelLabel = $('krPanelLabel'), toggleFoldersBtn = $('krToggleFolders');
   const noteBody = $('krNoteBody'), noteTitle = $('krNoteTitle');
   const noteWrap = $('krNoteWrap'), empty = $('krEmpty');
   const outline = $('krOutline'), related = $('krRelated'), backlinks = $('krBacklinks'), crumb = $('krBreadcrumb');
@@ -37,7 +38,7 @@ window.KnowledgeIntegration = (() => {
     crumb.textContent='Knowledge';noteWrap.hidden=true;empty.hidden=false;propsBox.replaceChildren();propsBox.hidden=true;
     blank(outline,'Open a note to see its headings.');blank(related,'Outgoing links appear here.');blank(backlinks,'Backlinks appear after indexing.');localGraph.replaceChildren();
   }
-  function resetUI() { overlay.hidden=true;globalGraph.replaceChildren();edges.clear();indexed.clear();graphReady=false;files.clear();folders.clear();expanded=new Set([ROOT]);filter.value='';clearNote();blank(tree,'Connect through Barnaby to browse Knowledge.');tab.hidden=true; }
+  function resetUI() { overlay.hidden=true;globalGraph.replaceChildren();edges.clear();indexed.clear();graphReady=false;files.clear();folders.clear();expanded=new Set([ROOT]);filter.value='';if(panelLabel)panelLabel.textContent='PRIVATE NOTES · KNOWLEDGE';if(toggleFoldersBtn)toggleFoldersBtn.hidden=true;clearNote();blank(tree,'Connect through Barnaby to browse Knowledge.');tab.hidden=true; }
   function signOut() {
     generation++;const previous=token;token='';expiry=0;clearAuth();resetUI();
     if(previous&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(previous,()=>{});
@@ -53,11 +54,14 @@ window.KnowledgeIntegration = (() => {
     return response;
   }
   const isNote = file => /\.(md|markdown|txt)$/i.test(file.name||'') && ['text/plain','text/markdown','application/octet-stream'].includes(file.mimeType);
+  const isIgnoredFolder = name => /^(figures?|assets?|attachments?|images?|img|media)$/i.test(String(name||'').trim());
   const valid = id => /^[A-Za-z0-9_-]{6,}$/.test(id||'');
+  function countNotes(id){const f=files.get(id);if(!f)return 0;if(f.mimeType!==FOLDER_MIME)return isNote(f)?1:0;let n=0;for(const kid of folders.get(id)||[])n+=countNotes(kid);return n;}
+  function expandAncestors(id){let cur=files.get(id)?.parents?.[0],seen=new Set();while(cur&&!seen.has(cur)){seen.add(cur);expanded.add(cur);if(cur===ROOT)break;cur=files.get(cur)?.parents?.[0];}}
   function parentName(id) {let chunks=[],seen=new Set();while(id&&id!==ROOT&&!seen.has(id)){seen.add(id);const f=files.get(id);if(!f)break;chunks.unshift(f.name);id=f.parents?.[0];}return ['Knowledge',...chunks].join(' / ');}
   async function indexLibrary() {
     if(!isConnected())return;
-    const gen=++generation;indexing=true;clearNote();files.clear();folders.clear();blank(tree,'Loading your Knowledge folders…');message('Reading folder names and note titles from Google Drive…');
+    const gen=++generation;indexing=true;clearNote();files.clear();folders.clear();expanded=new Set([ROOT]);if(toggleFoldersBtn)toggleFoldersBtn.hidden=true;blank(tree,'Loading your Knowledge folders…');message('Reading folder names and note titles from Google Drive…');
     try {
       const root=await(await driveGet(`https://www.googleapis.com/drive/v3/files/${ROOT}?fields=id,name,mimeType,trashed`,gen)).json();
       if(root.trashed||root.mimeType!==FOLDER_MIME)throw Error('The configured Knowledge folder is not accessible to this Google account.');
@@ -72,6 +76,7 @@ window.KnowledgeIntegration = (() => {
           const result=await(await driveGet(`https://www.googleapis.com/drive/v3/files?${params.toString()}`,gen)).json();
           for(const f of result.files||[]){
             if(!valid(f.id)||!f.name||f.name.startsWith('.')||f.trashed)continue;
+            if(f.mimeType===FOLDER_MIME&&isIgnoredFolder(f.name))continue;
             if(f.mimeType!==FOLDER_MIME&&!isNote(f))continue;
             if(++count>MAX_ITEMS)throw Error('Knowledge folder has too many entries for this browser preview. Reduce the allowed set or use a server reader.');
             files.set(f.id,f);children.push(f.id);
@@ -82,29 +87,80 @@ window.KnowledgeIntegration = (() => {
         folders.set(id,children);
       }
       if(gen!==generation)return;
-      renderTree();message(`Knowledge ready: ${[...files.values()].filter(isNote).length} notes available. Indexing links in this session…`);
-      const firstNote = [...files.values()].filter(isNote).sort((a,b)=>a.name.localeCompare(b.name))[0];
+      const allNotes=[...files.values()].filter(isNote);
+      const topFolders=(folders.get(ROOT)||[]).filter(id=>files.get(id)?.mimeType===FOLDER_MIME&&countNotes(id)>0);
+      if(allNotes.length<=60)for(const fid of topFolders)expanded.add(fid);
+      if(panelLabel)panelLabel.textContent=`KNOWLEDGE · ${allNotes.length} ${allNotes.length===1?'NOTE':'NOTES'}`;
+      renderTree();message(`Knowledge ready: ${allNotes.length} notes available. Indexing links in this session…`);
+      const firstNote = allNotes.sort((a,b)=>a.name.localeCompare(b.name))[0];
       if(firstNote) void readFile(firstNote.id);
       void indexRelationships(gen);
     }catch(err){if(gen===generation){files.clear();folders.clear();clearNote();blank(tree,'Could not load Knowledge folder.');message(err.message||'Unable to browse Knowledge.',true);}}finally{indexing=false;}
   }
+  function updateFolderToggle(){
+    if(!toggleFoldersBtn)return;
+    const nonEmptyFolders=[...files.values()].filter(f=>f.id!==ROOT&&f.mimeType===FOLDER_MIME&&countNotes(f.id)>0);
+    toggleFoldersBtn.hidden=!nonEmptyFolders.length;
+    if(!nonEmptyFolders.length)return;
+    const anyOpen=nonEmptyFolders.some(f=>expanded.has(f.id));
+    toggleFoldersBtn.textContent=anyOpen?'Collapse all':'Expand all';
+    toggleFoldersBtn.dataset.action=anyOpen?'collapse':'expand';
+  }
   function renderTree(){
     tree.replaceChildren();const query=filter.value.trim().toLocaleLowerCase();
     let rendered=0;
-    function draw(id,level){
+    function containsMatch(id){
       const f=files.get(id);if(!f)return false;
-      const folder=f.mimeType===FOLDER_MIME, kids=folders.get(id)||[];
+      if(f.mimeType===FOLDER_MIME)return countNotes(id)>0&&(f.name.toLocaleLowerCase().includes(query)||(folders.get(id)||[]).some(containsMatch));
+      return f.name.toLocaleLowerCase().includes(query);
+    }
+    function sortKids(ids){
+      return [...ids].sort((a,b)=>{
+        const fa=files.get(a),fb=files.get(b);
+        const da=fa?.mimeType===FOLDER_MIME?0:1,db=fb?.mimeType===FOLDER_MIME?0:1;
+        return da-db||String(fa?.name||'').localeCompare(String(fb?.name||''));
+      });
+    }
+    function draw(id,level,host){
+      const f=files.get(id);if(!f)return false;
+      const folder=f.mimeType===FOLDER_MIME, kids=sortKids(folders.get(id)||[]);
+      if(folder&&countNotes(id)===0)return false;
       const matching=f.name.toLocaleLowerCase().includes(query);
       const matchingDesc=kids.some(k=>containsMatch(k));
       if(query&&!matching&&!matchingDesc)return false;
-      const button=gardenExplorerRow({label:id===ROOT?'Knowledge':f.name.replace(/\.(md|markdown|txt)$/i,''),depth:level,folder,open:expanded.has(id)||Boolean(query),selected:id===activeId,
-        onClick:()=>{if(folder){if(expanded.has(id))expanded.delete(id);else expanded.add(id);renderTree();}else readFile(id);}});
-      tree.append(button);rendered++;
-      if(folder&&(query||expanded.has(id)))for(const kid of kids)draw(kid,level+1);
+      const isOpen=Boolean(query)||expanded.has(id);
+      const noteCount=folder?countNotes(id):0;
+      const row=gardenExplorerRow({
+        label:f.name.replace(/\.(md|markdown|txt)$/i,''),
+        depth:level,
+        folder,
+        open:isOpen,
+        selected:id===activeId,
+        meta:folder?String(noteCount):'',
+        hue:folder?folderHue(id):null,
+        onClick:()=>{if(folder){if(expanded.has(id))expanded.delete(id);else expanded.add(id);renderTree();}else readFile(id);}
+      });
+      if(folder){
+        const group=document.createElement('div');
+        group.className='kr-folder-group'+(isOpen?' is-open':'');
+        group.append(row);
+        if(isOpen){
+          const list=document.createElement('div');
+          list.className='kr-folder-children';
+          for(const kid of kids)draw(kid,level+1,list);
+          group.append(list);
+        }
+        host.append(group);
+      }else{
+        host.append(row);
+      }
+      rendered++;
       return true;
     }
-    function containsMatch(id){const f=files.get(id);if(!f)return false;return f.name.toLocaleLowerCase().includes(query)||(folders.get(id)||[]).some(containsMatch);}
-    draw(ROOT,0);if(!rendered)blank(tree,'No matching notes.');
+    const rootKids=sortKids(folders.get(ROOT)||[]);
+    for(const kid of rootKids)draw(kid,0,tree);
+    updateFolderToggle();
+    if(!rendered)blank(tree,'No matching notes.');
   }
   function resolveWikilink(target){
     const needle=target.split('|')[0].split('#')[0].trim().replace(/\\/g,'/').toLocaleLowerCase();if(!needle)return null;
@@ -300,6 +356,7 @@ window.KnowledgeIntegration = (() => {
       const html=window.gardenRenderMarkdown(bodyText,{privateMode:true});
       if(gen!==generation||!isConnected())return;
       noteBody.innerHTML=html;neutraliseLinks(noteBody);
+      noteBody.querySelectorAll('p').forEach(p=>{if(!p.textContent.trim()&&!p.querySelector('img,svg,table,hr,br,iframe,.katex'))p.remove();});
       // The article has the same title header as the Garden; remove a matching first H1/H2 (normalising hyphens/en-dashes).
       const displayTitle = f.name.replace(/\.(md|markdown|txt)$/i,'');
       const normTitle = s => String(s || '').replace(/[\u2010-\u2015\u2212]/g, '-').replace(/\s+/g, ' ').trim().toLocaleLowerCase();
@@ -324,8 +381,9 @@ window.KnowledgeIntegration = (() => {
         propsBox.append(chip);
       }
       propsBox.hidden=!propsBox.childElementCount;
-      activeId=id;currentRaw=raw;currentName=f.name;noteWrap.hidden=false;empty.hidden=true;renderTree();renderContext(raw);
+      activeId=id;currentRaw=raw;currentName=f.name;expandAncestors(id);noteWrap.hidden=false;empty.hidden=true;renderTree();renderContext(raw);
       renderMermaidDiagrams(noteBody);
+      tree.querySelector('[aria-current="true"]')?.scrollIntoView({block:'nearest'});
       message('Note opened. Click any other note in the folder tree to switch.');
     }catch(err){if(gen===generation){clearNote();message(err.message||'Unable to read note.',true);}}
   }
@@ -342,6 +400,12 @@ window.KnowledgeIntegration = (() => {
     client.requestAccessToken({prompt:'select_account'});
   }
   refresh.addEventListener('click',indexLibrary);$('krSignOut').addEventListener('click',signOut);$('krClearNote').addEventListener('click',clearNote);
+  toggleFoldersBtn?.addEventListener('click',()=>{
+    const nonEmpty=[...files.values()].filter(f=>f.id!==ROOT&&f.mimeType===FOLDER_MIME&&countNotes(f.id)>0);
+    if(toggleFoldersBtn.dataset.action==='collapse'){expanded=new Set([ROOT]);}
+    else{expanded=new Set([ROOT,...nonEmpty.map(f=>f.id)]);}
+    renderTree();
+  });
   filter.addEventListener('input',renderTree);
   window.addEventListener('focus',()=>{if(token&&!isConnected())signOut();});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token&&!isConnected())signOut();});

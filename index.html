@@ -278,10 +278,27 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
 /* Knowledge and Garden use the same three-column layout and pane components. */
 #view-knowledge.garden-layout.active {display:grid!important; grid-template-columns:clamp(188px,17vw,310px) minmax(0,1fr) clamp(225px,20vw,360px); height:calc(100dvh - 52px); min-height:0; overflow:hidden; max-width:none!important; padding:0!important; gap:0!important;}
 #view-knowledge .garden-sidebar {padding:0;gap:0;background:var(--card);overflow:hidden;min-height:0;}
-#view-knowledge .kr-index-head {padding:12px;border-bottom:1px solid var(--border);flex:none;}
-#view-knowledge .kr-index-head .kr-panel-label {font:10px var(--font-mono);color:var(--text-muted);letter-spacing:.04em;margin-bottom:9px;}
-#view-knowledge #krNoteSearch {font:11px var(--font-mono);padding:6px 8px;border-radius:4px;background:var(--bg);width:100%;}
-#view-knowledge .kr-tree {flex:1;min-height:0;overflow-y:auto;gap:2px;padding:8px;}
+#view-knowledge .kr-index-head {padding:12px 12px 10px;border-bottom:1px solid var(--border);flex:none;}
+#view-knowledge .kr-panel-head-row {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}
+#view-knowledge .kr-index-head .kr-panel-label {font:600 10px/1.4 var(--font-mono);color:var(--text-muted);letter-spacing:.06em;margin:0;}
+#view-knowledge .kr-tree-toggle {border:0;background:transparent;padding:2px 4px;border-radius:4px;font:500 10px/1.3 var(--font-mono);color:var(--text-muted);cursor:pointer;transition:color .14s ease,background .14s ease;}
+#view-knowledge .kr-tree-toggle:hover {color:var(--accent);background:var(--accent-soft);}
+#view-knowledge .kr-tree-toggle[hidden] {display:none!important;}
+#view-knowledge #krNoteSearch {font:11.5px var(--font-mono);padding:7px 9px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);width:100%;outline:none;transition:border-color .14s ease;}
+#view-knowledge #krNoteSearch:focus {border-color:var(--accent);}
+#view-knowledge .kr-tree {flex:1;min-height:0;overflow-y:auto;gap:6px;padding:10px 8px 14px;}
+#view-knowledge .kr-folder-group {display:flex;flex-direction:column;gap:1px;}
+#view-knowledge .kr-folder-group + .kr-folder-group {padding-top:6px;border-top:1px solid color-mix(in srgb,var(--border) 60%,transparent);}
+#view-knowledge .kr-folder-children {display:flex;flex-direction:column;gap:1px;margin:2px 0 2px 10px;padding-left:8px;border-left:1px solid var(--border);}
+#view-knowledge .kr-tree .garden-explorer-row {width:100%;display:flex;align-items:flex-start;gap:7px;padding:6px 8px!important;border-radius:6px;border-left:2px solid transparent;transition:background .14s ease,color .14s ease,border-color .14s ease;}
+#view-knowledge .kr-tree .garden-explorer-row.is-folder {align-items:center;padding:6px 8px!important;font:600 12px/1.35 var(--font-sans);color:var(--text);}
+#view-knowledge .kr-tree .garden-explorer-row.is-folder:hover {background:var(--surface);}
+#view-knowledge .kr-tree .garden-explorer-row.is-note {font:400 12.5px/1.4 var(--font-sans);color:var(--text-muted);padding:6px 9px!important;}
+#view-knowledge .kr-tree .garden-explorer-row.is-note:hover {background:var(--surface);color:var(--text);}
+#view-knowledge .kr-tree .garden-explorer-row.is-note .garden-explorer-name {white-space:normal;overflow:visible;text-overflow:clip;word-break:break-word;}
+#view-knowledge .kr-tree .garden-explorer-row.is-note[aria-current=true] {background:var(--accent-soft);border-left-color:var(--accent);color:var(--accent);font-weight:600;}
+#view-knowledge .kr-folder-dot {width:7px;height:7px;border-radius:50%;flex:none;}
+#view-knowledge .kr-explorer-count {margin-left:auto;flex:none;padding:1px 6px;border-radius:999px;background:var(--surface);color:var(--text-muted);font:500 10px/1.4 var(--font-mono);}
 #view-knowledge .kr-tree-row {text-align:left;justify-content:flex-start;min-height:0;padding:8px 8px;font:12px/1.5 var(--font-sans);}
 #view-knowledge .kr-tree-row[aria-current=true] {border-left:3px solid var(--accent);background:var(--accent-soft);}
 #view-knowledge .kr-side-actions {display:flex;flex:none;order:initial;gap:8px;margin:0;padding:10px;border-top:1px solid var(--border);}
@@ -1046,9 +1063,12 @@ header.masthead{box-shadow:none;background:var(--card);border-bottom:1px solid v
   <section id="view-knowledge" class="view-container garden-layout kr-integrated resizable-garden" aria-label="Knowledge workspace">
     <aside class="garden-sidebar kr-sidepanel" aria-label="Private note explorer">
       <div class="kr-index-head">
-        <div class="kr-panel-label">PRIVATE NOTES · KNOWLEDGE</div>
+        <div class="kr-panel-head-row">
+          <div class="kr-panel-label" id="krPanelLabel">PRIVATE NOTES · KNOWLEDGE</div>
+          <button class="kr-tree-toggle" id="krToggleFolders" type="button" hidden title="Collapse or expand all folders">Collapse all</button>
+        </div>
         <label class="kr-note-search-label" for="krNoteSearch">Search note names</label>
-        <input id="krNoteSearch" type="search" placeholder="Filter notes..." autocomplete="off" />
+        <input id="krNoteSearch" type="search" placeholder="Filter notes or folders..." autocomplete="off" />
       </div>
       <div id="krRecentNotes" class="kr-tree" aria-label="Knowledge folder tree"><p>Sign in through Barnaby to view your notes.</p></div>
       <div id="krIntegrationStatus" role="status" aria-live="polite" class="kr-message">Connect with Google through Barnaby.</div>

@@ -1212,6 +1212,12 @@ const jsArg = v => esc(JSON.stringify(String(v)));
         },
         renderer(token) {
           if (this.parser.options.privateMode) {
+            if (token.embed) {
+              const targetPath = token.target.split('|')[0].split('#')[0].trim();
+              if (/\.(png|jpe?g|gif|webp|svg|bmp|avif)$/i.test(targetPath) || /(^|\/)figures?\//i.test(targetPath)) {
+                return '';
+              }
+            }
             const label = token.target.split('|').at(-1);
             return (token.embed ? '!' : '') + '<code>' + esc('[[' + label + ']]') + '</code>';
           }
@@ -1647,15 +1653,28 @@ const jsArg = v => esc(JSON.stringify(String(v)));
 
     // 6. GARDEN INDEX & EXPLORER HELPER
     // Shared Obsidian-like explorer row used by private Knowledge view.
-    function gardenExplorerRow({label, depth, folder=false, open=false, selected=false, meta='', onClick}) {
+    function gardenExplorerRow({label, depth, folder=false, open=false, selected=false, meta='', hue=null, onClick}) {
       const row=document.createElement('button');row.type='button';row.className='garden-explorer-row'+(folder?' is-folder':' is-note');
-      row.style.setProperty('--depth',String(Math.min(depth,16)));row.setAttribute('aria-label',label);
+      row.style.setProperty('--depth',String(Math.min(depth,16)));
+      row.setAttribute('aria-label', meta ? `${label} (${meta})` : label);
+      row.title=label;
       if(selected)row.setAttribute('aria-current','true');
       if(folder)row.setAttribute('aria-expanded',String(open));
-      const twist=document.createElement('span');twist.className='garden-explorer-twist';twist.textContent=folder?(open?'▾':'▸'):' ';
-      const icon=document.createElement('span');icon.className='garden-explorer-icon';icon.setAttribute('aria-hidden','true');icon.textContent=folder?(open?'▱':'▱'):'·';
+      if(folder){
+        const twist=document.createElement('span');twist.className='garden-explorer-twist';twist.setAttribute('aria-hidden','true');twist.textContent=open?'▾':'▸';
+        row.append(twist);
+        if(hue!==null){
+          const dot=document.createElement('span');dot.className='kr-folder-dot';dot.setAttribute('aria-hidden','true');
+          dot.style.background=`hsl(${hue} 42% 52%)`;
+          row.append(dot);
+        }
+      }
       const body=document.createElement('span');body.className='garden-explorer-name';body.textContent=label;
-      row.append(twist,icon,body);
+      row.append(body);
+      if(meta){
+        const badge=document.createElement('span');badge.className='kr-explorer-count';badge.setAttribute('aria-hidden','true');badge.textContent=String(meta);
+        row.append(badge);
+      }
       row.addEventListener('click',onClick);return row;
     }
 
