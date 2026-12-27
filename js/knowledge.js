@@ -295,10 +295,9 @@ window.KnowledgeIntegration = (() => {
         bodyText=raw.slice(front[0].length);
         try{const value=window.jsyaml?.load(front[1]);if(value&&typeof value==='object'&&!Array.isArray(value))metadata=value;}catch(_e){}
       }
-      const escapedWikilinks=bodyText.replace(/\[\[([^\]]+)\]\]/g,(_m,t)=>{const label=t.split('|').at(-1);return '`[['+label.replace(/`/g,'')+']]`';});
       // Same Markdown parser, math extension, and table/callout transforms as the public Garden.
       // KaTeX uses inline geometry styles to position fractions; stripping those styles collapses equations.
-      const html=window.gardenRenderMarkdown(escapedWikilinks,{privateMode:true});
+      const html=window.gardenRenderMarkdown(bodyText,{privateMode:true});
       if(gen!==generation||!isConnected())return;
       noteBody.innerHTML=html;neutraliseLinks(noteBody);
       // The article has the same title header as the Garden; remove a matching first H1/H2 (normalising hyphens/en-dashes).
@@ -326,6 +325,7 @@ window.KnowledgeIntegration = (() => {
       }
       propsBox.hidden=!propsBox.childElementCount;
       activeId=id;currentRaw=raw;currentName=f.name;noteWrap.hidden=false;empty.hidden=true;renderTree();renderContext(raw);
+      renderMermaidDiagrams(noteBody);
       message('Note opened. Click any other note in the folder tree to switch.');
     }catch(err){if(gen===generation){clearNote();message(err.message||'Unable to read note.',true);}}
   }

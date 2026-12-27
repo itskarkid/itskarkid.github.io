@@ -1211,6 +1211,10 @@ const jsArg = v => esc(JSON.stringify(String(v)));
           if (match) return { type: 'obsidianLink', raw: match[0], embed: Boolean(match[1]), target: match[2] };
         },
         renderer(token) {
+          if (this.parser.options.privateMode) {
+            const label = token.target.split('|').at(-1);
+            return (token.embed ? '!' : '') + '<code>' + esc('[[' + label + ']]') + '</code>';
+          }
           const [path, alias] = token.target.split('|');
           if (token.embed) {
             const [cleanPath, rawHash] = path.split('#');
@@ -1254,7 +1258,7 @@ const jsArg = v => esc(JSON.stringify(String(v)));
         FORBID_TAGS:['img','iframe','svg','video','audio','object','embed','form','input','button','style'],
         FORBID_ATTR:['srcset','src','formaction','target']
       } : undefined;
-      container.innerHTML = DOMPurify.sanitize(marked.parse(md), config);
+      container.innerHTML = DOMPurify.sanitize(marked.parse(md, options), config);
       container.querySelectorAll('blockquote').forEach(quote => {
         const firstParagraph = quote.firstElementChild;
         if (!firstParagraph || firstParagraph.tagName !== 'P') return;
@@ -1309,6 +1313,40 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       return container.innerHTML;
     }
     window.gardenRenderMarkdown = renderMarkdown;
+
+    function renderMermaidDiagrams(container) {
+      const blocks = [...container.querySelectorAll('pre > code.language-mermaid')];
+      if (!blocks.length) return;
+
+      // Layout needs a real viewport. Keep the renderer inside the article so
+      // closing or replacing a private note also discards its rendering context.
+      const frame = document.createElement('iframe');
+      frame.className = 'mermaid-render-frame';
+      frame.setAttribute('sandbox', 'allow-scripts');
+      frame.setAttribute('aria-hidden', 'true');
+      frame.tabIndex = -1;
+      frame.src = 'js/mermaid-frame.html';
+      frame.onload = () => {
+        if (!frame.isConnected) return;
+        const channel = new MessageChannel();
+        channel.port1.onmessage = ({data: diagrams}) => {
+          channel.port1.close();
+          frame.remove();
+          diagrams.forEach((diagram, index) => {
+            const code = blocks[index];
+            if (!diagram || !container.contains(code)) return;
+            const image = document.createElement('img');
+            image.className = 'mermaid-diagram';
+            image.alt = diagram.description || code.textContent.trim();
+            image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(diagram.svg);
+            code.parentElement.replaceWith(image);
+          });
+        };
+        // Sandboxed frames have an opaque origin. The reply is scoped to this port.
+        frame.contentWindow.postMessage(blocks.map(code => code.textContent), '*', [channel.port2]);
+      };
+      container.append(frame);
+    }
 
     // Shared resizing for the Garden and Knowledge side panels.
     // Only layout widths persist in sessionStorage, never private note data.
@@ -1494,6 +1532,7 @@ const jsArg = v => esc(JSON.stringify(String(v)));
       }));
 
       bodyEl.innerHTML = renderMarkdown(note.content);
+      renderMermaidDiagrams(bodyEl);
       setupImageLightbox(bodyEl);
       renderArticleToc();
 
